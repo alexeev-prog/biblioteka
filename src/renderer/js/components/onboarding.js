@@ -22,6 +22,11 @@ export const ONBOARDING_SLIDES = [
     title: 'Записывает вашу работу',
     text: 'Собирает ленту дня по окнам и приложениям, а статистика и отчёты складываются сами. Всё можно выгрузить в CSV, Markdown, HTML или PDF.',
     art: 'timeline'
+  },
+  {
+    title: 'Всё под рукой',
+    text: 'Ctrl+K открывает быстрые действия: новая запись, задача, фокус или переход в нужный раздел. Настройки и знакомство можно открыть в любой момент.',
+    art: 'commands'
   }
 ];
 
@@ -82,10 +87,22 @@ function timelineArt() {
     ${mascot({ size: 128 })}`;
 }
 
+function commandsArt() {
+  return `<div class="demo-card demo-commands">
+      <div class="demo-card__label"><span class="dot"></span>Быстрые действия</div>
+      <div class="demo-command"><span>${icon('plus', { size: 13 })}Новая запись</span><kbd>Ctrl N</kbd></div>
+      <div class="demo-command"><span>${icon('play', { size: 13 })}Начать задачу</span><kbd>Ctrl K</kbd></div>
+      <div class="demo-command"><span>${icon('calendar', { size: 13 })}Открыть расписание</span><kbd>Ctrl 4</kbd></div>
+      <div class="demo-command"><span>${icon('target', { size: 13 })}Режим фокуса</span><kbd>Ctrl Shift F</kbd></div>
+    </div>
+    ${mascot({ size: 140 })}`;
+}
+
 function artFor(kind, enabled) {
   if (kind === 'yesterday') return yesterdayArt();
   if (kind === 'distraction') return distractionArt();
   if (kind === 'timeline') return timelineArt();
+  if (kind === 'commands') return commandsArt();
   return localArt(enabled);
 }
 

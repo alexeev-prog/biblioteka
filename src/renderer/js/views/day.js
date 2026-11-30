@@ -10,6 +10,7 @@ import {
   todayKey
 } from '../../../shared/date.js';
 import { categoryMap, getCategory } from '../../../shared/categories.js';
+import { activityMeta, classifyActivity } from '../../../shared/activity.js';
 import { occurrencesForDay } from '../../../shared/recurrence.js';
 import { daySummary, buildDayInsight, categorySegments } from '../../../shared/stats.js';
 import { formatCount, formatDuration, pluralRu } from '../../../shared/format.js';
@@ -37,6 +38,14 @@ function timelineHourHeight(state) {
   const value = Number(state.settings?.ui?.timelineZoom);
   if (!Number.isFinite(value)) return DEFAULT_HOUR_HEIGHT;
   return Math.min(MAX_HOUR_HEIGHT, Math.max(MIN_HOUR_HEIGHT, Math.round(value / 8) * 8));
+}
+
+function entryActivity(entry) {
+  return classifyActivity({
+    title: entry.title,
+    app: entry.app,
+    categoryId: entry.categoryId
+  });
 }
 
 function liveEntries(state, now) {
@@ -121,13 +130,14 @@ function renderBlock(item, state, now, hourHeight) {
   const left = width * (item.lane || 0);
   const category = getCategory(state.settings?.categories || [], entry.categoryId) || { color: 'slate', name: 'Другое' };
   const end = live ? Math.max(entry.end, Math.min(now, endOfDayMs(state.route.dateKey))) : Math.min(entry.end, endOfDayMs(state.route.dateKey));
-  const meta = `${formatTime(entry.start)}–${formatTime(end)}${entry.app ? ` · ${truncate(entry.app, 30)}` : ''}`;
+  const activity = entryActivity(entry);
+  const meta = `${formatTime(entry.start)}–${formatTime(end)} · ${activity.label}${entry.app ? ` · ${truncate(entry.app, 30)}` : ''}`;
   const liveLabel = live ? ' · идёт запись' : '';
   return `<button type="button" class="time-entry ${categoryClass(category.color)} ${compact ? 'is-compact' : ''} ${live ? 'is-live' : ''}"
     style="top:${top.toFixed(2)}px;height:${height.toFixed(2)}px;left:calc(${left.toFixed(3)}% + 3px);width:calc(${width.toFixed(3)}% - 6px)"
-    data-action="edit-entry" data-entry-id="${esc(entry.id)}" data-start="${entry.start}"
-    aria-label="${esc(`${entry.title}, ${formatTime(entry.start)}–${formatTime(end)}, ${category.name}`)}"
-    title="${esc(`${entry.title} · ${formatTime(entry.start)}–${formatTime(end)}`)}">
+    data-action="edit-entry" data-entry-id="${esc(entry.id)}" data-start="${entry.start}" data-kind="${activity.kind}"
+    aria-label="${esc(`${entry.title}, ${formatTime(entry.start)}–${formatTime(end)}, ${category.name}, ${activity.label}`)}"
+    title="${esc(`${entry.title} · ${formatTime(entry.start)}–${formatTime(end)} · ${activity.label}`)}">
     <span class="time-entry__title">${esc(entry.title)}</span>
     <span class="time-entry__meta">${esc(meta)}${liveLabel}</span>
   </button>`;
@@ -267,18 +277,57 @@ function renderDayList(state, now, dayKey) {
       const live = entry.id === state.tracking?.currentEntryId || entry.id === state.tracking?.manual?.id;
       const end = live ? Math.max(entry.end, Math.min(now, endOfDayMs(dayKey))) : Math.min(entry.end, endOfDayMs(dayKey));
       const duration = Math.max(0, end - entry.start);
+      const activity = entryActivity(entry);
       return `<button type="button" class="day-list__item ${categoryClass(category.color)} ${live ? 'is-live' : ''}"
-        data-action="edit-entry" data-entry-id="${esc(entry.id)}" data-start="${entry.start}"
-        aria-label="${esc(`${entry.title}, ${formatTime(entry.start)}–${formatTime(end)}, ${category.name}`)}">
+        data-action="edit-entry" data-entry-id="${esc(entry.id)}" data-start="${entry.start}" data-kind="${activity.kind}"
+        aria-label="${esc(`${entry.title}, ${formatTime(entry.start)}–${formatTime(end)}, ${category.name}, ${activity.label}`)}">
         <span class="day-list__time"><strong>${formatTime(entry.start)}</strong><span>${formatTime(end)}</span></span>
         <span class="day-list__body">
           <span class="day-list__title">${esc(entry.title)}</span>
-          <span class="day-list__meta">${esc(category.name)}${entry.app ? ` · ${esc(entry.app)}` : ''}${live ? ' · идёт запись' : ''}</span>
+          <span class="day-list__meta">${esc(category.name)} · ${esc(activity.label)}${entry.app ? ` · ${esc(entry.app)}` : ''}${live ? ' · идёт запись' : ''}</span>
         </span>
         <span class="day-list__duration">${formatDuration(duration)}</span>
       </button>`;
     }).join('')}
     ${state.data.loading ? '<div class="timeline-loading"><span></span></div>' : ''}
+  </div>`;
+}
+
+function renderActivityStrip(state, entries, now, dayKey) {
+  const items = entries
+    .filter((entry) => entry.end > entry.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  if (!items.length || state.data.loading) return '';
+  const dayEnd = endOfDayMs(dayKey);
+  const totalMs = items.reduce((sum, entry) => sum + Math.max(0, Math.min(entry.end, dayEnd) - entry.start), 0);
+  const visible = items.slice(0, 8);
+  const chips = visible.map((entry) => {
+    const category = getCategory(state.settings?.categories || [], entry.categoryId) || { color: 'slate', name: 'Другое' };
+    const activity = entryActivity(entry);
+    const live = entry.id === state.tracking?.currentEntryId || entry.id === state.tracking?.manual?.id;
+    const end = live ? Math.max(entry.end, Math.min(now, dayEnd)) : Math.min(entry.end, dayEnd);
+    const duration = Math.max(0, end - entry.start);
+    return `<button type="button" class="activity-chip ${categoryClass(category.color)} ${live ? 'is-live' : ''}"
+      data-action="edit-entry" data-entry-id="${esc(entry.id)}" data-start="${entry.start}" data-kind="${activity.kind}"
+      title="${esc(`${entry.title} · ${formatTime(entry.start)}–${formatTime(end)} · ${category.name} · ${activity.label}`)}">
+      <span class="activity-chip__time">${formatTime(entry.start)}</span>
+      <span class="activity-chip__body">
+        <span class="activity-chip__title">${esc(entry.title)}</span>
+        <span class="activity-chip__meta">${icon(activity.icon, { size: 11 })}${esc(activity.label)}${entry.app ? ` · ${esc(entry.app)}` : ''}${live ? ' · идёт запись' : ''}</span>
+      </span>
+      <span class="activity-chip__duration">${formatDuration(duration)}</span>
+    </button>`;
+  }).join('');
+  const hidden = items.length - visible.length;
+  return `<div class="activity-strip" aria-label="Активности дня">
+    <div class="activity-strip__head">
+      <span>${icon('activity', { size: 13 })} Активности</span>
+      <span>${formatCount(items.length, 'запись', 'записи', 'записей')} · ${formatDuration(totalMs)}</span>
+    </div>
+    <div class="activity-strip__list">
+      ${chips}
+      ${hidden > 0 ? `<button type="button" class="activity-chip activity-chip--more" data-action="day-mode" data-value="list">${icon('list', { size: 12 })}Ещё ${hidden}</button>` : ''}
+    </div>
   </div>`;
 }
 
@@ -333,7 +382,7 @@ export function renderDay(state) {
             </div>
           </div>
           ${recordingNote}
-          ${dayMode === 'list' ? renderDayList(state, now, dayKey) : renderTimeline(state, summary, now, dayKey)}
+          ${dayMode === 'list' ? renderDayList(state, now, dayKey) : `${renderActivityStrip(state, entries, now, dayKey)}${renderTimeline(state, summary, now, dayKey)}`}
         </section>
         <aside class="day-side">
           ${renderDayCard(summary, state)}

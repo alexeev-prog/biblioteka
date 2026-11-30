@@ -456,10 +456,8 @@ function showWindow(route = null) {
 }
 
 function canBackground() {
-  if (shortcutRegistered) return true;
-  if (!tray) return false;
-  const gnomeSession = process.platform === 'linux' && gnome.isGnomeSession();
-  return !gnomeSession;
+  if (shortcutRegistered || tray) return true;
+  return false;
 }
 
 function maybeShowTrayHint() {
@@ -625,6 +623,10 @@ function rebuildTrayMenu() {
   const focus = focusService?.get();
   const menu = Menu.buildFromTemplate([
     { label: 'Открыть Biblioteka', click: () => showWindow() },
+    { label: 'Быстрые действия…', click: () => sendCommand('quick-actions') },
+    { type: 'separator' },
+    { label: 'Статистика', click: () => showWindow('#/stats') },
+    { label: 'Расписание', click: () => showWindow(`#/schedule/${toDayKey()}`) },
     { type: 'separator' },
     {
       label: status?.manual ? `Задача: ${status.manual.title}` : (enabled ? 'Пауза записи' : 'Продолжить запись'),
@@ -655,6 +657,7 @@ function rebuildTrayMenu() {
     },
     { label: 'Новая запись…', click: () => sendCommand('new-entry') },
     { type: 'separator' },
+    { label: 'Пройти знакомство заново', click: () => sendCommand('restart-onboarding') },
     { label: 'Настройки', click: () => showWindow('#/settings') },
     { type: 'separator' },
     { label: 'Выход', click: () => quitApp() }
@@ -672,6 +675,7 @@ function createTray() {
   try {
     const image = nativeImage.createFromPath(iconPath(32));
     if (image.isEmpty()) throw new Error('Иконка трея не найдена');
+    if (process.platform === 'darwin') image.setTemplateImage(true);
     tray = new Tray(image);
     tray.setToolTip('Biblioteka');
     tray.on('click', () => showWindow());

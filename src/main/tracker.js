@@ -1,7 +1,8 @@
 import { MAX_TIMER_MS } from '../shared/constants.js';
 import { endOfDayMs, toDayKey } from '../shared/date.js';
 import { inferCategory } from '../shared/categories.js';
-import { cleanWindowTitle, sanitizeText, ValidationError } from '../shared/entry.js';
+import { classifyActivity, enrichWindowActivity } from '../shared/activity.js';
+import { sanitizeText, ValidationError } from '../shared/entry.js';
 
 const APP_NAME_MAP = new Map(Object.entries({
   'firefox': 'Firefox',
@@ -130,9 +131,13 @@ export function sampleToActivity(sample, { captureTitles = true, categories = []
   }
   const app = prettifyAppName(sample.app || '');
   const rawTitle = sanitizeText(sample.title, 240);
-  const title = captureTitles ? cleanWindowTitle(rawTitle, sample.app || app) : '';
+  const activity = enrichWindowActivity({
+    title: captureTitles ? rawTitle : '',
+    app: sample.app || app
+  });
+  const title = captureTitles ? activity.title : '';
   const categoryId = inferCategory(categories, rules, {
-    title: captureTitles ? title : '',
+    title,
     app: `${sample.app || ''} ${app}`.trim()
   });
   const displayTitle = title || (app || 'Работа за компьютером');
@@ -140,7 +145,9 @@ export function sampleToActivity(sample, { captureTitles = true, categories = []
     app: app || null,
     title: displayTitle,
     categoryId,
-    signature: `${(app || '').toLowerCase()}|${title.toLowerCase()}`
+    kind: activity.kind,
+    site: activity.site,
+    signature: `${(app || '').toLowerCase()}|${title.toLowerCase()}|${activity.kind}`
   };
 }
 
@@ -234,6 +241,13 @@ export class Tracker {
       currentTitle: this.current?.title || null,
       currentCategoryId: this.current?.categoryId || null,
       currentApp: this.current?.app || null,
+      currentKind: this.current
+        ? classifyActivity({
+          title: this.current.title,
+          app: this.current.app,
+          categoryId: this.current.categoryId
+        }).kind
+        : null,
       currentStartedAt: this.current?.start || null,
       manual: this.manual ? {
         id: this.manual.id,

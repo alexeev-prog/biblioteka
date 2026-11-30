@@ -16,8 +16,20 @@ const PROVIDERS = [
   ['sway', 'Sway'],
   ['hyprland', 'Hyprland'],
   ['kdotool', 'KDE Wayland (kdotool)'],
+  ['windows', 'Windows (PowerShell)'],
+  ['macos', 'macOS (System Events)'],
   ['off', 'Не определять']
 ];
+
+function providerItems(platform) {
+  const linuxOnly = new Set(['gnome', 'atspi', 'x11', 'sway', 'hyprland', 'kdotool']);
+  return PROVIDERS.filter(([value]) => {
+    if (linuxOnly.has(value)) return platform === 'linux';
+    if (value === 'windows') return platform === 'win32';
+    if (value === 'macos') return platform === 'darwin';
+    return true;
+  });
+}
 
 function toggleInput(path, checked, options = {}) {
   return `<label class="toggle">
@@ -193,7 +205,7 @@ export function renderSettings(state) {
           <div class="settings-rows">
             ${settingRow('Автоматическая запись', 'Собирает ленту дня, когда вы работаете за компьютером.', toggleInput('tracking.enabled', settings.tracking.enabled))}
             ${settingRow('Сохранять заголовки окон', 'Если выключить, останется только приложение и время — без названий страниц и документов.', toggleInput('tracking.captureTitles', settings.tracking.captureTitles))}
-            ${settingRow('Источник активного окна', 'Авто выбирает подходящий способ для вашей среды.', selectInput('tracking.provider', settings.tracking.provider, { label: 'Источник окон', items: PROVIDERS, width: 190 }))}
+            ${settingRow('Источник активного окна', 'Авто выбирает подходящий способ для вашей среды.', selectInput('tracking.provider', settings.tracking.provider, { label: 'Источник окон', items: providerItems(state.app?.platform || 'linux'), width: 190 }))}
             ${settingRow('Интервал опроса', 'Как часто проверять активное окно.', selectInput('tracking.sampleSeconds', settings.tracking.sampleSeconds, {
               label: 'Интервал опроса',
               items: [[10, '10 секунд'], [20, '20 секунд'], [30, '30 секунд'], [60, '1 минута']],
@@ -308,6 +320,7 @@ export function renderSettings(state) {
           </div>
           <p class="settings-note">Biblioteka не создаёт аккаунт, не отправляет телеметрию и не подключается к облаку. Все записи, статистика и расписание лежат в локальной папке, которую можно скопировать или удалить.</p>
           <div class="shortcuts-list">
+            <div class="shortcut-line"><span>Быстрые действия</span><span class="shortcut-keys"><span class="kbd">Ctrl</span><span class="kbd">K</span></span></div>
             <div class="shortcut-line"><span>Новая запись</span><span class="shortcut-keys"><span class="kbd">Ctrl</span><span class="kbd">N</span></span></div>
             <div class="shortcut-line"><span>Настройки</span><span class="shortcut-keys"><span class="kbd">Ctrl</span><span class="kbd">,</span></span></div>
             <div class="shortcut-line"><span>Сегодня</span><span class="shortcut-keys"><span class="kbd">T</span></span></div>
@@ -316,6 +329,7 @@ export function renderSettings(state) {
             <div class="shortcut-line"><span>Режим фокуса</span><span class="shortcut-keys"><span class="kbd">Ctrl</span><span class="kbd">Shift</span><span class="kbd">F</span></span></div>
           </div>
           <div class="settings-actions" style="margin-top:16px">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="restart-onboarding">${icon('sparkles', { size: 14 })}Пройти знакомство заново</button>
             <button type="button" class="btn btn-ghost btn-sm" data-action="quit-app">Выйти из Biblioteka</button>
           </div>
         </section>

@@ -13,6 +13,7 @@ const LABELS = {
   kdotool: 'KDE Wayland',
   atspi: 'AT-SPI (GNOME)',
   macos: 'macOS',
+  windows: 'Windows',
   none: 'Недоступно'
 };
 
@@ -103,6 +104,17 @@ export function parseHyprland(json) {
   if (!data || typeof data !== 'object') return null;
   const app = data.class || data.initialClass || '';
   const title = data.title || '';
+  if (!app && !title) return null;
+  return { app, title };
+}
+
+export function parseWindowsOutput(output) {
+  const text = String(output || '').replace(/\r/g, '').trim();
+  if (!text) return null;
+  const line = text.split('\n').find((item) => item.includes('\t')) || text.split('\n')[0];
+  const [appPart, ...titleParts] = line.split('\t');
+  const app = String(appPart || '').trim();
+  const title = titleParts.join('\t').trim();
   if (!app && !title) return null;
   return { app, title };
 }
@@ -204,7 +216,7 @@ export class WindowProvider {
     if (requested === 'off') return [];
     if (requested !== 'auto') return [requested];
     if (this.platform === 'darwin') return ['macos'];
-    if (this.platform === 'win32') return [];
+    if (this.platform === 'win32') return ['windows'];
     const sessionType = String(this.env.XDG_SESSION_TYPE || '').toLowerCase();
     const wayland = sessionType === 'wayland' || Boolean(this.env.WAYLAND_DISPLAY);
     const desktop = String(this.env.XDG_CURRENT_DESKTOP || '').toLowerCase();
@@ -289,6 +301,22 @@ export class WindowProvider {
       if (!sample) return { available: false, detail: 'kdotool не вернул активное окно.' };
       return { available: true, id, label: LABELS.kdotool, titles: 'full', detail: 'Активное окно читается через kdotool (KDE Wayland).' };
     }
+    if (id === 'windows') {
+      if (this.platform !== 'win32') return { available: false, detail: 'Провайдер Windows доступен только в Windows.' };
+      const shell = findExecutable('powershell', this.env.PATH || '') || findExecutable('pwsh', this.env.PATH || '');
+      if (!shell) return { available: false, detail: 'Не найден PowerShell.' };
+      const sample = await this._sampleWindows();
+      if (!sample) {
+        return { available: false, detail: 'PowerShell не вернул активное окно.' };
+      }
+      return {
+        available: true,
+        id,
+        label: LABELS.windows,
+        titles: 'full',
+        detail: 'Активное окно читается через PowerShell и Win32 API.'
+      };
+    }
     if (id === 'macos') {
       if (this.platform !== 'darwin') return { available: false, detail: 'Провайдер macOS недоступен.' };
       const sample = await this._sampleMacos();
@@ -312,7 +340,7 @@ export class WindowProvider {
   _fallbackDetail(requested) {
     if (requested === 'off') return 'Определение активных окон отключено. Учитывается только активное время.';
     if (this.platform === 'win32') {
-      return 'В Windows названия окон пока не читаются. Ведётся учёт активного времени и ручных задач.';
+      return 'Windows-провайдер не смог прочитать активное окно. Проверьте PowerShell.';
     }
     if (this.env.XDG_SESSION_TYPE === 'wayland' && String(this.env.XDG_CURRENT_DESKTOP || '').toLowerCase().includes('gnome')) {
       return 'GNOME Wayland не отдаёт заголовки окон без расширения. Установите расширение Biblioteka в настройках.';
@@ -393,6 +421,37 @@ export class WindowProvider {
     return cleanSample({ app: app.trim(), title: title.trim() });
   }
 
+  async _sampleWindows() {
+    const shell = findExecutable('powershell', this.env.PATH || '') || findExecutable('pwsh', this.env.PATH || '');
+    if (!shell) return null;
+    const script = `Add-Type @"
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public class BibliotekaWin32 {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+}
+"@
+$h = [BibliotekaWin32]::GetForegroundWindow()
+if ($h -eq [IntPtr]::Zero) { exit 0 }
+$sb = New-Object System.Text.StringBuilder 2048
+[void][BibliotekaWin32]::GetWindowText($h, $sb, $sb.Capacity)
+$processId = 0
+[void][BibliotekaWin32]::GetWindowThreadProcessId($h, [ref]$processId)
+$p = Get-Process -Id $processId -ErrorAction SilentlyContinue
+$app = if ($p) { $p.ProcessName } else { '' }
+Write-Output ($app + "\`t" + $sb.ToString())`;
+    try {
+      const output = await this._run(shell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], { timeout: 2500 });
+      return cleanSample(parseWindowsOutput(output));
+    } catch (error) {
+      this.logger?.warn('PowerShell не смог прочитать активное окно', error.message);
+      return null;
+    }
+  }
+
   async _sampleMacos() {
     const script = [
       'tell application "System Events"',
@@ -424,6 +483,7 @@ export class WindowProvider {
       else if (id === 'sway') sample = await this._sampleSway();
       else if (id === 'hyprland') sample = await this._sampleHyprland();
       else if (id === 'kdotool') sample = await this._sampleKdotool();
+      else if (id === 'windows') sample = await this._sampleWindows();
       else if (id === 'macos') sample = await this._sampleMacos();
       else if (id === 'atspi') sample = this.atspiWatcher?.sample() || null;
       if (!sample) return null;

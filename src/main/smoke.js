@@ -40,9 +40,9 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
 
   if (onboarding) {
     await waitFor('.onboarding');
-    for (let index = 1; index <= 4; index += 1) {
+    for (let index = 1; index <= 5; index += 1) {
       await shot(`onboarding-${index}`);
-      if (index < 4) {
+      if (index < 5) {
         await win.webContents.executeJavaScript(
           `document.querySelector('[data-onboarding-next]')?.click()`
         );

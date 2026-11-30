@@ -6,6 +6,8 @@ import path from 'node:path';
 import { EntryStore } from '../src/main/store.js';
 import { normalizeSettings } from '../src/main/settings.js';
 import { Tracker, prettifyAppName, sampleToActivity } from '../src/main/tracker.js';
+import { classifyActivity, enrichWindowActivity } from '../src/shared/activity.js';
+import { parseWindowsOutput } from '../src/main/window-provider.js';
 import { cloneDefaultCategories, cloneDefaultRules } from '../src/shared/categories.js';
 import { toDayKey } from '../src/shared/date.js';
 
@@ -260,4 +262,28 @@ test('sample conversion and app names', () => {
   assert.equal(privateMode.title, 'VS Code');
   const generic = sampleToActivity(null, { captureTitles: true, categories, rules });
   assert.equal(generic.title, 'Работа за компьютером');
+});
+
+test('window titles are turned into readable activities', () => {
+  const mail = enrichWindowActivity({ app: 'Google Chrome', title: 'Inbox (5) - user@gmail.com - Gmail' });
+  assert.equal(mail.kind, 'mail');
+  assert.equal(mail.site, 'Gmail');
+  assert.match(mail.title, /Gmail/);
+  const video = enrichWindowActivity({ app: 'firefox', title: 'YouTube — Mozilla Firefox' });
+  assert.equal(video.kind, 'video');
+  assert.equal(video.site, 'YouTube');
+  const code = enrichWindowActivity({ app: 'code', title: 'main.js — project — Visual Studio Code' });
+  assert.equal(code.kind, 'code');
+  assert.equal(code.title, 'main.js — project');
+  const codeByCategory = classifyActivity({ app: 'VS Code', title: '', categoryId: 'dev' });
+  assert.equal(codeByCategory.kind, 'code');
+  assert.equal(codeByCategory.label, 'Код');
+});
+
+test('Windows provider parses foreground app and title', () => {
+  assert.deepEqual(parseWindowsOutput('chrome.exe\tGitHub - Pull requests\r\n'), {
+    app: 'chrome.exe',
+    title: 'GitHub - Pull requests'
+  });
+  assert.equal(parseWindowsOutput(''), null);
 });

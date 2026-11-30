@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build-linux:
+    name: Build Linux packages
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install display dependencies
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Build AppImage and deb
+        run: npm run dist:linux
+      - name: Smoke test the UI
+        run: |
+          node scripts/seed-demo.mjs --out /tmp/biblioteka-demo
+          xvfb-run -a env BIBLIOTEKA_DATA_DIR=/tmp/biblioteka-demo \
+            ./node_modules/.bin/electron . --smoke=/tmp/biblioteka-smoke --smoke-zoom=1.25
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: biblioteka-linux
+          if-no-files-found: error
+          path: |
+            dist/*.AppImage
+            dist/*.deb

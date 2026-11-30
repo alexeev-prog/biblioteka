@@ -173,11 +173,17 @@ export function openModal(options = {}) {
     api.setError(error.message);
   }
 
-  requestAnimationFrame(() => {
+  let activated = false;
+  const activate = () => {
+    if (activated || current !== instance || !layer.isConnected) return;
+    activated = true;
     layer.classList.add('is-open');
     const focusTarget = dialog.querySelector('[data-autofocus], [autofocus]') || focusable(dialog)[0];
     focusTarget?.focus();
-  });
+  };
+  requestAnimationFrame(activate);
+  // requestAnimationFrame can be paused for occluded windows; the modal must still open.
+  setTimeout(activate, 80);
   return api;
 }
 

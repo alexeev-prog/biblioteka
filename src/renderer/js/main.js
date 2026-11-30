@@ -2,7 +2,7 @@ import { api } from './api.js';
 import { state, setSchedule, setTracking } from './state.js';
 import { applyTheme, themeIcon, themeLabel } from './theme.js';
 import { ensureRoute, navigate, parseRoute, routeSignature } from './router.js';
-import { renderOnboarding } from './components/onboarding.js';
+import { ONBOARDING_SLIDES, renderOnboarding } from './components/onboarding.js';
 import { renderDay } from './views/day.js';
 import { renderWeek } from './views/week.js';
 import { renderStats } from './views/stats.js';
@@ -15,6 +15,7 @@ import { openTaskDialog } from './components/task-dialog.js';
 import { openScheduleEditor } from './components/schedule-editor.js';
 import { openCategoryEditor, openRuleEditor } from './components/category-rule-editors.js';
 import { openExportDialog } from './components/export-dialog.js';
+import { openCommandPalette } from './components/command-palette.js';
 import { confirmDialog, isModalOpen } from './components/modal.js';
 import { showToast } from './components/toast.js';
 import { errorMessage } from './components/errors.js';
@@ -520,6 +521,31 @@ function openEditEntry(id) {
   openEntryEditor({ entry, onChanged: () => loadRouteData() });
 }
 
+function startOnboarding() {
+  state.ui.onboarding = true;
+  state.ui.onboardingSlide = 0;
+  state.ui.onboardingEnabled = Boolean(state.settings?.tracking?.enabled);
+  render();
+}
+
+function openQuickActions() {
+  const trackingEnabled = Boolean(state.settings?.tracking?.enabled);
+  openCommandPalette([
+    { id: 'new-entry', label: 'Новая запись', hint: 'Добавить время вручную', icon: 'plus', kbd: 'Ctrl N', keywords: 'создать добавить', run: () => openNewEntry() },
+    { id: 'new-task', label: 'Начать задачу', hint: 'Записать текущее занятие', icon: 'play', keywords: 'таймер начать', run: () => openTaskDialog({ onChanged: () => loadRouteData() }) },
+    { id: 'focus', label: 'Режим фокуса', hint: 'Работа без отвлечений', icon: 'target', kbd: 'Ctrl Shift F', run: () => navigate('#/focus') },
+    { id: 'today', label: 'Открыть сегодня', icon: 'clock', kbd: 'T', run: () => navigate(`#/day/${todayKey()}`) },
+    { id: 'stats', label: 'Статистика', hint: 'Сводка по времени', icon: 'chart', kbd: 'Ctrl 3', run: () => navigate('#/stats') },
+    { id: 'schedule', label: 'Расписание', icon: 'calendar', kbd: 'Ctrl 4', run: () => navigate(`#/schedule/${todayKey()}`) },
+    { id: 'journal', label: 'Журнал записей', icon: 'list', kbd: 'Ctrl 5', run: () => navigate('#/journal') },
+    { id: 'export', label: 'Экспорт отчёта', hint: 'CSV, Markdown, HTML или PDF', icon: 'download', run: () => { const context = document.createElement('button'); context.dataset.context = 'stats'; openExportFromButton(context); } },
+    { id: 'settings', label: 'Настройки', icon: 'sliders', kbd: 'Ctrl ,', run: () => navigate('#/settings') },
+    { id: 'onboarding', label: 'Пройти знакомство заново', icon: 'sparkles', run: () => startOnboarding() },
+    { id: 'theme', label: 'Переключить тему', icon: 'moon', run: () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark') },
+    { id: 'tracking', label: trackingEnabled ? 'Поставить запись на паузу' : 'Включить запись', icon: trackingEnabled ? 'pause' : 'play', run: async () => { await api.tracking.setEnabled(!trackingEnabled); showToast(!trackingEnabled ? 'Запись включена' : 'Запись поставлена на паузу', { kind: 'success' }); } }
+  ]);
+}
+
 async function deleteEntry(id) {
   const entry = state.data.entries.find((item) => item.id === id);
   if (!entry) return;
@@ -632,7 +658,7 @@ async function importBackup() {
 async function handleAction(action, element) {
   switch (action) {
     case 'onboarding-next':
-      if (Number(state.ui.onboardingSlide) < 3) {
+      if (Number(state.ui.onboardingSlide) < ONBOARDING_SLIDES.length - 1) {
         state.ui.onboardingSlide = Number(state.ui.onboardingSlide) + 1;
         render();
       } else {
@@ -647,8 +673,11 @@ async function handleAction(action, element) {
       await completeOnboarding(state.ui.onboardingEnabled);
       return;
     case 'onboarding-slide':
-      state.ui.onboardingSlide = Math.max(0, Math.min(3, Number(element.dataset.slide) || 0));
+      state.ui.onboardingSlide = Math.max(0, Math.min(ONBOARDING_SLIDES.length - 1, Number(element.dataset.slide) || 0));
       render();
+      return;
+    case 'restart-onboarding':
+      startOnboarding();
       return;
     case 'theme-toggle': {
       const resolved = document.documentElement.dataset.theme || state.theme;
@@ -1019,7 +1048,7 @@ function handleKeydown(event) {
   if (state.ui.onboarding) {
     if (event.key === 'ArrowRight' && !isEditableTarget(event.target)) {
       event.preventDefault();
-      if (Number(state.ui.onboardingSlide) < 3) {
+      if (Number(state.ui.onboardingSlide) < ONBOARDING_SLIDES.length - 1) {
         state.ui.onboardingSlide = Number(state.ui.onboardingSlide) + 1;
         render();
       }
@@ -1031,9 +1060,14 @@ function handleKeydown(event) {
     return;
   }
   if (isModalOpen()) return;
-  if (isEditableTarget(event.target)) return;
   const command = event.ctrlKey || event.metaKey;
   const key = event.key;
+  if (command && key.toLowerCase() === 'k') {
+    event.preventDefault();
+    openQuickActions();
+    return;
+  }
+  if (isEditableTarget(event.target)) return;
   if (command && key.toLowerCase() === 'n') {
     event.preventDefault();
     openNewEntry();
@@ -1168,6 +1202,8 @@ function handleEvent(event) {
     case 'command':
       if (event.command === 'new-entry') openNewEntry();
       else if (event.command === 'manual-start') openTaskDialog({ onChanged: () => loadRouteData() });
+      else if (event.command === 'quick-actions') openQuickActions();
+      else if (event.command === 'restart-onboarding') startOnboarding();
       return;
     default:
       return;
