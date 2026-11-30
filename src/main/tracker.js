@@ -1,7 +1,7 @@
 import { MAX_TIMER_MS } from '../shared/constants.js';
 import { endOfDayMs, toDayKey } from '../shared/date.js';
 import { inferCategory } from '../shared/categories.js';
-import { classifyActivity, enrichWindowActivity } from '../shared/activity.js';
+import { classifyActivity, enrichWindowActivity, suggestCategory } from '../shared/activity.js';
 import { sanitizeText, ValidationError } from '../shared/entry.js';
 
 const APP_NAME_MAP = new Map(Object.entries({
@@ -76,7 +76,61 @@ const APP_NAME_MAP = new Map(Object.entries({
   'spotify': 'Spotify',
   'zoom': 'Zoom',
   'obsidian': 'Obsidian',
-  'notion': 'Notion'
+  'notion': 'Notion',
+  'zed': 'Zed',
+  'sublime text': 'Sublime Text',
+  'sublime merge': 'Sublime Merge',
+  'gitkraken': 'GitKraken',
+  'sourcetree': 'Sourcetree',
+  'docker desktop': 'Docker',
+  'postman': 'Postman',
+  'insomnia': 'Insomnia',
+  'dbeaver': 'DBeaver',
+  'android studio': 'Android Studio',
+  'xcode': 'Xcode',
+  'replit': 'Replit',
+  'linear': 'Linear',
+  'jira': 'Jira',
+  'trello': 'Trello',
+  'asana': 'Asana',
+  'clickup': 'ClickUp',
+  'miro': 'Miro',
+  'loom': 'Loom',
+  'canva': 'Canva',
+  'bitrix24': 'Битрикс24',
+  'amocrm': 'AmoCRM',
+  'signal': 'Signal',
+  'element': 'Element',
+  'zulip': 'Zulip',
+  'mattermost': 'Mattermost',
+  'whatsapp': 'WhatsApp',
+  'spotify': 'Spotify',
+  'vlc': 'VLC',
+  'obs': 'OBS Studio',
+  'audacity': 'Audacity',
+  'kdenlive': 'Kdenlive',
+  'davinci resolve': 'DaVinci Resolve',
+  '1password': '1Password',
+  'bitwarden': 'Bitwarden',
+  'winword': 'Microsoft Word',
+  'excel': 'Microsoft Excel',
+  'powerpnt': 'Microsoft PowerPoint',
+  'msedge': 'Edge',
+  'chrome': 'Chrome',
+  'edge': 'Edge',
+  'explorer': 'Проводник',
+  'notepad': 'Блокнот',
+  'safari': 'Safari',
+  'finder': 'Finder',
+  'notes': 'Заметки',
+  'reminders': 'Напоминания',
+  'calendar': 'Календарь',
+  'mail': 'Почта',
+  'messages': 'Сообщения',
+  'pages': 'Pages',
+  'numbers': 'Numbers',
+  'keynote': 'Keynote',
+  'iterm2': 'iTerm2'
 }));
 
 const HEURISTICS = [
@@ -106,7 +160,11 @@ const HEURISTICS = [
 export function prettifyAppName(raw) {
   const value = sanitizeText(raw, 80);
   if (!value) return '';
-  const key = value.toLowerCase().replace(/\.desktop$/, '');
+  const key = value.toLowerCase()
+    .replace(/\.desktop$/, '')
+    .replace(/\.(exe|app|appimage)$/, '')
+    .replace(/-bin$/, '')
+    .trim();
   if (APP_NAME_MAP.has(key)) return APP_NAME_MAP.get(key);
   for (const [pattern, name] of HEURISTICS) {
     if (pattern.test(key)) return name;
@@ -133,14 +191,17 @@ export function sampleToActivity(sample, { captureTitles = true, categories = []
   const rawTitle = sanitizeText(sample.title, 240);
   const activity = enrichWindowActivity({
     title: captureTitles ? rawTitle : '',
-    app: sample.app || app
+    app: app || sample.app
   });
-  const title = captureTitles ? activity.title : '';
-  const categoryId = inferCategory(categories, rules, {
+  const title = captureTitles && rawTitle ? activity.title : '';
+  const inferredCategory = inferCategory(categories, rules, {
     title,
     app: `${sample.app || ''} ${app}`.trim()
   });
-  const displayTitle = title || (app || 'Работа за компьютером');
+  const categoryId = inferredCategory !== 'other'
+    ? inferredCategory
+    : suggestCategory({ title, app: sample.app || app, categories });
+  const displayTitle = title || (app ? `Работа · ${app}` : 'Работа за компьютером');
   return {
     app: app || null,
     title: displayTitle,

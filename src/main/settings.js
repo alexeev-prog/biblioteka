@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { SCHEMA_VERSION, PROVIDERS, THEMES } from '../shared/constants.js';
 import { cloneDefaultCategories, cloneDefaultRules, validateCategories, validateRules } from '../shared/categories.js';
+import { normalizeAccent } from '../shared/theme.js';
 import { quarantineFile, readJsonFile, writeJsonAtomic } from './fs-utils.js';
 
 const MIN_WIDTH = 960;
@@ -26,7 +27,8 @@ export function buildDefaultSettings() {
     ui: {
       zoom: 100,
       timelineZoom: 88,
-      dayMode: 'timeline'
+      dayMode: 'timeline',
+      accent: 'green'
     },
     onboarding: {
       done: false
@@ -100,7 +102,8 @@ export function normalizeSettings(raw) {
     ui: {
       zoom: clampNumber(ui.zoom, 80, 160, 100),
       timelineZoom: clampNumber(ui.timelineZoom, 64, 128, 88),
-      dayMode: ['timeline', 'list'].includes(ui.dayMode) ? ui.dayMode : 'timeline'
+      dayMode: ['timeline', 'list'].includes(ui.dayMode) ? ui.dayMode : 'timeline',
+      accent: normalizeAccent(ui.accent)
     },
     createdAt: Number.isFinite(Number(source.createdAt)) ? Number(source.createdAt) : defaults.createdAt,
     onboarding: {

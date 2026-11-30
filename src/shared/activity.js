@@ -7,6 +7,9 @@ export const ACTIVITY_META = Object.freeze({
   mail: { label: 'Почта', icon: 'mail' },
   write: { label: 'Текст', icon: 'file-text' },
   read: { label: 'Чтение', icon: 'book' },
+  plan: { label: 'Планирование', icon: 'list' },
+  study: { label: 'Учёба', icon: 'book' },
+  music: { label: 'Музыка', icon: 'play' },
   design: { label: 'Дизайн', icon: 'sparkles' },
   video: { label: 'Видео', icon: 'play' },
   chat: { label: 'Чат', icon: 'message' },
@@ -152,17 +155,89 @@ const SITE_RULES = [
     site: 'Google Sheets',
     kind: 'write',
     pattern: /(google\s*sheets|sheets\.google)/i
+  },
+  {
+    site: 'Jira',
+    kind: 'plan',
+    pattern: /\bjira\b/i
+  },
+  {
+    site: 'Linear',
+    kind: 'plan',
+    pattern: /\blinear\b/i
+  },
+  {
+    site: 'Trello',
+    kind: 'plan',
+    pattern: /trello/i
+  },
+  {
+    site: 'Miro',
+    kind: 'plan',
+    pattern: /\bmiro\b/i
+  },
+  {
+    site: 'Google Calendar',
+    kind: 'plan',
+    pattern: /(google\s*calendar|calendar\.google)/i
+  },
+  {
+    site: 'Habr',
+    kind: 'study',
+    pattern: /habr/i
+  },
+  {
+    site: 'Stepik',
+    kind: 'study',
+    pattern: /stepik/i
+  },
+  {
+    site: 'Coursera',
+    kind: 'study',
+    pattern: /coursera/i
+  },
+  {
+    site: 'LeetCode',
+    kind: 'code',
+    pattern: /leetcode/i
+  },
+  {
+    site: 'Codeforces',
+    kind: 'code',
+    pattern: /codeforces/i
+  },
+  {
+    site: 'ChatGPT',
+    kind: 'write',
+    pattern: /chatgpt|openai/i
+  },
+  {
+    site: 'Claude',
+    kind: 'write',
+    pattern: /\bclaude\b/i
+  },
+  {
+    site: 'Perplexity',
+    kind: 'study',
+    pattern: /perplexity/i
+  },
+  {
+    site: 'Spotify',
+    kind: 'music',
+    pattern: /spotify/i
   }
 ];
 
 const APP_KIND_RULES = [
-  { pattern: /(visual studio code|vs code|vscode|vscodium|cursor|windsurf|jetbrains|intellij|pycharm|webstorm|goland|clion|rustrover|phpstorm|rubymine|datagrip|android studio|xcode|neovim|nvim|sublime|emacs)/i, kind: 'code' },
+  { pattern: /(visual studio code|vs code|vscode|vscodium|cursor|windsurf|zed|sublime|jetbrains|intellij|pycharm|webstorm|goland|clion|rustrover|phpstorm|rubymine|datagrip|android studio|xcode|neovim|nvim|emacs)/i, kind: 'code' },
   { pattern: /(terminal|konsole|alacritty|kitty|wezterm|ghostty|ptyxis|iterm|console)/i, kind: 'terminal' },
   { pattern: /(thunderbird|outlook|mail)/i, kind: 'mail' },
-  { pattern: /(figma|penpot|inkscape|gimp|krita|photoshop|illustrator|blender|affinity|canva)/i, kind: 'design' },
+  { pattern: /(figma|penpot|inkscape|gimp|krita|photoshop|illustrator|blender|affinity|canva|miro)/i, kind: 'design' },
   { pattern: /(zoom|meet|teams|webex|jitsi|skype)/i, kind: 'meeting' },
-  { pattern: /(telegram|slack|discord|whatsapp|vesktop)/i, kind: 'chat' },
+  { pattern: /(telegram|slack|discord|whatsapp|vesktop|signal|element|zulip|mattermost)/i, kind: 'chat' },
+  { pattern: /(jira|linear|trello|asana|clickup|miro|calendar|notion|obsidian|logseq)/i, kind: 'plan' },
   { pattern: /(libreoffice|openoffice|onlyoffice|word|writer|notion|obsidian|logseq|evernote|onenote|docs|acrobat|evince|okular|zathura)/i, kind: 'write' },
+  { pattern: /(spotify|soundcloud|music|vlc)/i, kind: 'music' },
   { pattern: BROWSER_RE, kind: 'browse' }
 ];
 
@@ -184,9 +259,18 @@ function titleParts(title) {
     .filter(Boolean);
 }
 
+const GENERIC_TITLES = /^(new tab|новая вкладка|untitled|без названия|start page|start|home|google search|поиск|search|новая вкладка\s*\d*)$/i;
+
 function findSite(title) {
   const text = String(title || '');
   return SITE_RULES.find((rule) => rule.pattern.test(text)) || null;
+}
+
+function cleanGenericTitle(title) {
+  const value = String(title || '')
+    .replace(/\s+[-–—]\s+(?:google search|поиск|search|start page|новая вкладка)\s*$/i, '')
+    .trim();
+  return GENERIC_TITLES.test(value) ? '' : value;
 }
 
 function cleanSiteTitle(cleanTitle, siteRule) {
@@ -231,7 +315,7 @@ export function activityMeta(kind) {
 export function enrichWindowActivity({ title = '', app = '' } = {}) {
   const rawTitle = sanitizeText(title, 240);
   const appName = sanitizeText(app, 80);
-  const cleaned = cleanWindowTitle(rawTitle, appName);
+  const cleaned = cleanGenericTitle(cleanWindowTitle(rawTitle, appName));
   const site = findSite(`${cleaned} ${appName}`);
   const appKind = kindForApp(appName);
   const titleKind = kindForTitle(cleaned);
@@ -247,6 +331,43 @@ export function enrichWindowActivity({ title = '', app = '' } = {}) {
     label: activityMeta(kind).label,
     confidence: site ? 0.95 : titleKind ? 0.8 : appKind ? 0.7 : 0.4
   };
+}
+
+const KIND_CATEGORY = {
+  meeting: 'meetings',
+  code: 'dev',
+  terminal: 'dev',
+  mail: 'mail',
+  design: 'design',
+  write: 'documents',
+  read: 'documents',
+  plan: 'documents',
+  study: 'documents',
+  music: 'distraction',
+  video: 'distraction',
+  chat: 'distraction'
+};
+
+const CATEGORY_TITLE_RULES = [
+  [/gmail|inbox|входящ|письм|яндекс\s*почт|outlook/i, 'mail'],
+  [/pull request|merge request|commit|github|gitlab|stack\s*overflow|localhost|debug|ошибк|код|терминал/i, 'dev'],
+  [/макет|figma|дизайн|прототип/i, 'design'],
+  [/созвон|встреч|конференц|meeting|zoom/i, 'meetings'],
+  [/youtube|rutube|twitch|netflix|кино|видео|фильм|сериал/i, 'distraction'],
+  [/документ|отчёт|отчет|таблиц|pdf|стат[ьяи]|книг|notion|obsidian|confluence/i, 'documents']
+];
+
+export function suggestCategory({ title = '', app = '', categories = [] } = {}) {
+  const enriched = enrichWindowActivity({ title, app });
+  const ids = new Set((categories || []).map((category) => category.id));
+  if (!ids.size) return 'other';
+  const byKind = KIND_CATEGORY[enriched.kind];
+  if (byKind && ids.has(byKind)) return byKind;
+  const text = `${title} ${app}`;
+  for (const [pattern, category] of CATEGORY_TITLE_RULES) {
+    if (pattern.test(text) && ids.has(category)) return category;
+  }
+  return 'other';
 }
 
 export function classifyActivity({ title = '', app = '', categoryId = '' } = {}) {

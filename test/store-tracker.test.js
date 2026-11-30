@@ -5,8 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { EntryStore } from '../src/main/store.js';
 import { normalizeSettings } from '../src/main/settings.js';
+import { normalizeAccent } from '../src/shared/theme.js';
 import { Tracker, prettifyAppName, sampleToActivity } from '../src/main/tracker.js';
-import { classifyActivity, enrichWindowActivity } from '../src/shared/activity.js';
+import { classifyActivity, enrichWindowActivity, suggestCategory } from '../src/shared/activity.js';
 import { parseWindowsOutput } from '../src/main/window-provider.js';
 import { cloneDefaultCategories, cloneDefaultRules } from '../src/shared/categories.js';
 import { toDayKey } from '../src/shared/date.js';
@@ -120,6 +121,9 @@ test('settings validation keeps autostart and background consistent', () => {
   assert.equal(settings.tracking.idleMinutes, 120);
   assert.equal(settings.ui.zoom, 160);
   assert.equal(normalizeSettings({}).ui.zoom, 100);
+  assert.equal(normalizeSettings({}).ui.accent, 'green');
+  assert.equal(normalizeSettings({ ui: { accent: 'blue' } }).ui.accent, 'blue');
+  assert.equal(normalizeAccent('neon'), 'green');
   assert.ok(settings.categories.some((category) => category.id === 'other'));
 });
 
@@ -259,7 +263,7 @@ test('sample conversion and app names', () => {
     categories,
     rules
   });
-  assert.equal(privateMode.title, 'VS Code');
+  assert.equal(privateMode.title, 'Работа · VS Code');
   const generic = sampleToActivity(null, { captureTitles: true, categories, rules });
   assert.equal(generic.title, 'Работа за компьютером');
 });
@@ -278,6 +282,17 @@ test('window titles are turned into readable activities', () => {
   const codeByCategory = classifyActivity({ app: 'VS Code', title: '', categoryId: 'dev' });
   assert.equal(codeByCategory.kind, 'code');
   assert.equal(codeByCategory.label, 'Код');
+  assert.equal(prettifyAppName('chrome.exe'), 'Chrome');
+});
+
+test('auto category uses known windows and activities', () => {
+  assert.equal(suggestCategory({ app: 'Zed', title: '', categories }), 'dev');
+  assert.equal(suggestCategory({ app: 'Google Chrome', title: 'Inbox (5) - Gmail', categories }), 'mail');
+  assert.equal(suggestCategory({ app: 'Google Chrome', title: 'PR #42 · GitHub', categories }), 'dev');
+  assert.equal(suggestCategory({ app: 'Notion', title: 'План на неделю', categories }), 'documents');
+  const fallback = sampleToActivity({ app: 'unknown-app', title: '' }, { captureTitles: true, categories, rules });
+  assert.equal(fallback.title, 'Работа · Unknown app');
+  assert.equal(fallback.categoryId, 'other');
 });
 
 test('Windows provider parses foreground app and title', () => {

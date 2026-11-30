@@ -63,6 +63,17 @@ export function monthRange(anchorKey) {
   return { fromKey, toKey };
 }
 
+export function insightsRange() {
+  const today = todayKey();
+  return {
+    fromKey: addDays(today, -6),
+    toKey: today,
+    prevFromKey: addDays(today, -13),
+    prevToKey: addDays(today, -7),
+    length: 14
+  };
+}
+
 export function buildLoadSpec(route, state) {
   if (route.name === 'day') {
     return {
@@ -87,6 +98,16 @@ export function buildLoadSpec(route, state) {
     const range = statsRange(state);
     return {
       key: `stats:${range.fromKey}:${range.toKey}`,
+      fromKey: range.prevFromKey,
+      toKey: range.toKey,
+      entries: true,
+      schedule: false
+    };
+  }
+  if (route.name === 'insights') {
+    const range = insightsRange();
+    return {
+      key: 'insights:7',
       fromKey: range.prevFromKey,
       toKey: range.toKey,
       entries: true,

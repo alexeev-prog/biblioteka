@@ -1,11 +1,12 @@
 import { api } from './api.js';
 import { state, setSchedule, setTracking } from './state.js';
-import { applyTheme, themeIcon, themeLabel } from './theme.js';
+import { applyAccent, applyTheme, themeIcon, themeLabel } from './theme.js';
 import { ensureRoute, navigate, parseRoute, routeSignature } from './router.js';
 import { ONBOARDING_SLIDES, renderOnboarding } from './components/onboarding.js';
 import { renderDay } from './views/day.js';
 import { renderWeek } from './views/week.js';
 import { renderStats } from './views/stats.js';
+import { renderInsights } from './views/insights.js';
 import { renderSchedule } from './views/schedule.js';
 import { renderJournal } from './views/journal.js';
 import { renderSettings } from './views/settings.js';
@@ -36,6 +37,7 @@ const VIEWS = {
   day: renderDay,
   week: renderWeek,
   stats: renderStats,
+  insights: renderInsights,
   schedule: renderSchedule,
   journal: renderJournal,
   settings: renderSettings,
@@ -107,6 +109,7 @@ function buildShell() {
     { name: 'day', label: 'День', iconName: 'clock', href: `#/day/${dateForNav}` },
     { name: 'week', label: 'Неделя', iconName: 'calendar-days', href: `#/week/${dateForNav}` },
     { name: 'stats', label: 'Статистика', iconName: 'chart', href: '#/stats' },
+    { name: 'insights', label: 'Инсайты', iconName: 'flame', href: '#/insights' },
     { name: 'schedule', label: 'Расписание', iconName: 'calendar', href: `#/schedule/${dateForNav}` },
     { name: 'journal', label: 'Журнал', iconName: 'list', href: '#/journal' }
   ];
@@ -480,6 +483,18 @@ async function setTheme(theme) {
   }
 }
 
+async function setAccent(accent) {
+  applyAccent(accent);
+  state.settings.ui.accent = accent;
+  render();
+  try {
+    await api.settings.patch({ ui: { accent } });
+  } catch (error) {
+    await refreshBootstrap().catch(() => {});
+    throw error;
+  }
+}
+
 async function completeOnboarding(enabled) {
   if (onboardingBusy) return;
   onboardingBusy = true;
@@ -536,6 +551,7 @@ function openQuickActions() {
     { id: 'focus', label: 'Режим фокуса', hint: 'Работа без отвлечений', icon: 'target', kbd: 'Ctrl Shift F', run: () => navigate('#/focus') },
     { id: 'today', label: 'Открыть сегодня', icon: 'clock', kbd: 'T', run: () => navigate(`#/day/${todayKey()}`) },
     { id: 'stats', label: 'Статистика', hint: 'Сводка по времени', icon: 'chart', kbd: 'Ctrl 3', run: () => navigate('#/stats') },
+    { id: 'insights', label: 'Инсайты', hint: 'Пульс недели и личный ритм', icon: 'flame', kbd: 'Ctrl 6', run: () => navigate('#/insights') },
     { id: 'schedule', label: 'Расписание', icon: 'calendar', kbd: 'Ctrl 4', run: () => navigate(`#/schedule/${todayKey()}`) },
     { id: 'journal', label: 'Журнал записей', icon: 'list', kbd: 'Ctrl 5', run: () => navigate('#/journal') },
     { id: 'export', label: 'Экспорт отчёта', hint: 'CSV, Markdown, HTML или PDF', icon: 'download', run: () => { const context = document.createElement('button'); context.dataset.context = 'stats'; openExportFromButton(context); } },
@@ -686,6 +702,10 @@ async function handleAction(action, element) {
     }
     case 'set-theme':
       await setTheme(element.dataset.value);
+      return;
+    case 'set-accent':
+    case 'onboarding-accent':
+      await setAccent(element.dataset.value);
       return;
     case 'toggle-tracking': {
       const enabled = !state.settings?.tracking?.enabled;
@@ -1083,7 +1103,7 @@ function handleKeydown(event) {
     navigate('#/focus');
     return;
   }
-  if (command && ['1', '2', '3', '4', '5'].includes(key)) {
+  if (command && ['1', '2', '3', '4', '5', '6'].includes(key)) {
     event.preventDefault();
     const base = ['day', 'week', 'schedule'].includes(state.route.name) ? state.route.dateKey : todayKey();
     const routes = {
@@ -1091,7 +1111,8 @@ function handleKeydown(event) {
       2: `#/week/${base}`,
       3: '#/stats',
       4: `#/schedule/${base}`,
-      5: '#/journal'
+      5: '#/journal',
+      6: '#/insights'
     };
     navigate(routes[key]);
     return;
@@ -1133,6 +1154,7 @@ function handleEvent(event) {
   switch (event.type) {
     case 'settings': {
       state.settings = event.settings;
+      applyAccent(event.settings.ui?.accent);
       if (!event.settings.onboarding.done) {
         state.ui.onboarding = true;
       } else if (state.ui.onboarding) {

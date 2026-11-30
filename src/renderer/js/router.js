@@ -1,6 +1,6 @@
 import { isValidDayKey, todayKey } from '../../shared/date.js';
 
-const ROUTES = new Set(['day', 'week', 'stats', 'schedule', 'journal', 'settings', 'focus']);
+const ROUTES = new Set(['day', 'week', 'stats', 'schedule', 'journal', 'insights', 'settings', 'focus']);
 
 export function parseRoute(hash = window.location.hash) {
   const raw = String(hash || '').replace(/^#\/?/, '').replace(/\/+$/, '');

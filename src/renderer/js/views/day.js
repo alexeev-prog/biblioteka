@@ -31,7 +31,7 @@ import { mascot } from '../mascot.js';
 const DEFAULT_HOUR_HEIGHT = 88;
 const MIN_HOUR_HEIGHT = 64;
 const MAX_HOUR_HEIGHT = 128;
-const MIN_BLOCK_PX = 26;
+const MIN_BLOCK_PX = 32;
 let lastAutoScrollKey = null;
 
 function timelineHourHeight(state) {
@@ -124,7 +124,7 @@ function renderBlock(item, state, now, hourHeight) {
   const rawHeight = durationMin * pxPerMinute;
   const height = Math.max(MIN_BLOCK_PX, rawHeight);
   const top = startMin * pxPerMinute;
-  const compact = rawHeight < 44;
+  const compact = rawHeight < 50;
   const laneCount = Math.max(1, item.laneCount || 1);
   const width = 100 / laneCount;
   const left = width * (item.lane || 0);
@@ -133,13 +133,16 @@ function renderBlock(item, state, now, hourHeight) {
   const activity = entryActivity(entry);
   const meta = `${formatTime(entry.start)}–${formatTime(end)} · ${activity.label}${entry.app ? ` · ${truncate(entry.app, 30)}` : ''}`;
   const liveLabel = live ? ' · идёт запись' : '';
+  const tooltip = `${entry.title} · ${formatTime(entry.start)}–${formatTime(end)} · ${category.name} · ${activity.label}${entry.app ? ` · ${entry.app}` : ''}`;
   return `<button type="button" class="time-entry ${categoryClass(category.color)} ${compact ? 'is-compact' : ''} ${live ? 'is-live' : ''}"
     style="top:${top.toFixed(2)}px;height:${height.toFixed(2)}px;left:calc(${left.toFixed(3)}% + 3px);width:calc(${width.toFixed(3)}% - 6px)"
     data-action="edit-entry" data-entry-id="${esc(entry.id)}" data-start="${entry.start}" data-kind="${activity.kind}"
-    aria-label="${esc(`${entry.title}, ${formatTime(entry.start)}–${formatTime(end)}, ${category.name}, ${activity.label}`)}"
-    title="${esc(`${entry.title} · ${formatTime(entry.start)}–${formatTime(end)} · ${activity.label}`)}">
-    <span class="time-entry__title">${esc(entry.title)}</span>
-    <span class="time-entry__meta">${esc(meta)}${liveLabel}</span>
+    data-tooltip="${esc(tooltip)}"
+    aria-label="${esc(`${entry.title}, ${formatTime(entry.start)}–${formatTime(end)}, ${category.name}, ${activity.label}`)}">
+    <span class="time-entry__inner">
+      <span class="time-entry__title">${esc(entry.title)}</span>
+      <span class="time-entry__meta">${esc(meta)}${liveLabel}</span>
+    </span>
   </button>`;
 }
 

@@ -1,5 +1,6 @@
 import { CATEGORY_KIND_LABELS, getCategory } from '../../../shared/categories.js';
 import { todayKey } from '../../../shared/date.js';
+import { ACCENTS, ACCENT_KEYS } from '../../../shared/theme.js';
 import {
   categoryClass,
   esc,
@@ -60,6 +61,16 @@ function themeButtons(current) {
     ${[['system', 'Системная', 'monitor'], ['light', 'Светлая', 'sun'], ['dark', 'Тёмная', 'moon']].map(([value, label, iconName]) => `
       <button type="button" class="seg-btn ${current === value ? 'is-active' : ''}" data-action="set-theme" data-value="${value}" title="${label}">
         ${icon(iconName, { size: 14 })} ${label}
+      </button>`).join('')}
+  </div>`;
+}
+
+function accentSwatches(current) {
+  return `<div class="accent-picker" role="group" aria-label="Акцентный цвет">
+    ${ACCENT_KEYS.map((key) => `
+      <button type="button" class="accent-swatch ${current === key ? 'is-active' : ''}" data-action="set-accent" data-value="${key}" title="${ACCENTS[key].label}" aria-label="${ACCENTS[key].label}" aria-pressed="${current === key}">
+        <span style="--swatch:${ACCENTS[key].hex}"></span>
+        <em>${ACCENTS[key].label}</em>
       </button>`).join('')}
   </div>`;
 }
@@ -189,6 +200,7 @@ export function renderSettings(state) {
           </div>
           <div class="settings-rows">
             ${settingRow('Тема', 'Системная следует настройке GNOME и меняется автоматически.', themeButtons(settings.theme))}
+            ${settingRow('Акцент', 'Цвет кнопок, фокуса и активных элементов.', accentSwatches(settings.ui?.accent || 'green'))}
             ${settingRow('Масштаб интерфейса', 'Крупнее текст и элементы. Быстро: Ctrl + / Ctrl −, сброс — Ctrl 0.', selectInput('ui.zoom', settings.ui.zoom, {
               label: 'Масштаб интерфейса',
               items: [[80, '80%'], [90, '90%'], [100, '100%'], [110, '110%'], [125, '125%'], [150, '150%']],
@@ -321,6 +333,7 @@ export function renderSettings(state) {
           <p class="settings-note">Biblioteka не создаёт аккаунт, не отправляет телеметрию и не подключается к облаку. Все записи, статистика и расписание лежат в локальной папке, которую можно скопировать или удалить.</p>
           <div class="shortcuts-list">
             <div class="shortcut-line"><span>Быстрые действия</span><span class="shortcut-keys"><span class="kbd">Ctrl</span><span class="kbd">K</span></span></div>
+            <div class="shortcut-line"><span>Инсайты</span><span class="shortcut-keys"><span class="kbd">Ctrl</span><span class="kbd">6</span></span></div>
             <div class="shortcut-line"><span>Новая запись</span><span class="shortcut-keys"><span class="kbd">Ctrl</span><span class="kbd">N</span></span></div>
             <div class="shortcut-line"><span>Настройки</span><span class="shortcut-keys"><span class="kbd">Ctrl</span><span class="kbd">,</span></span></div>
             <div class="shortcut-line"><span>Сегодня</span><span class="shortcut-keys"><span class="kbd">T</span></span></div>

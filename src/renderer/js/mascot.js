@@ -1,6 +1,7 @@
 export function mascot(options = {}) {
   const size = Number(options.size) || 180;
-  const className = options.className ? `mascot ${options.className}` : 'mascot';
+  const mood = ['calm', 'happy', 'focus', 'sleepy'].includes(options.mood) ? options.mood : 'calm';
+  const className = `mascot mascot--${mood}${options.className ? ` ${options.className}` : ''}`;
   return `<svg class="${className}" width="${size}" height="${Math.round(size * 0.95)}" viewBox="0 0 220 210" fill="none" role="img" aria-label="Архивариус — облачко с листиком, хранитель вашего дня">
   <ellipse class="mascot__shadow" cx="112" cy="194" rx="56" ry="9" fill="currentColor" opacity=".08"/>
   <g class="mascot__float">

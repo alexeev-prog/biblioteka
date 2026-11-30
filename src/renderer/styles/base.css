@@ -8,6 +8,15 @@ html,
 body {
   height: 100%;
 }
+body,
+.app-shell,
+.rail,
+.card,
+.record-dock,
+.modal {
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
 
 body {
   margin: 0;
@@ -1364,6 +1373,68 @@ input[type="radio"] {
   font-size: 9.5px;
 }
 
+.accent-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.accent-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 7px 4px 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.accent-swatch:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.accent-swatch.is-active {
+  border-color: var(--swatch);
+  background: color-mix(in srgb, var(--swatch) 9%, var(--surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--swatch) 18%, transparent);
+}
+
+.accent-swatch span {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.accent-swatch em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 550;
+}
+
+.accent-picker--onboarding {
+  justify-content: center;
+  margin-top: 13px;
+}
+
+.accent-picker--onboarding .accent-swatch {
+  min-height: 24px;
+  padding: 4px;
+}
+
+.accent-picker--onboarding .accent-swatch em {
+  display: none;
+}
+
 /* Small helpers */
 .kbd {
   display: inline-flex;
@@ -1495,6 +1566,46 @@ input[type="radio"] {
 
 .mascot__shadow {
   animation: mascot-shadow 5.4s ease-in-out infinite;
+}
+
+.mascot--happy .mascot__float {
+  animation-duration: 4.3s;
+}
+
+.mascot--happy .mascot__leaf {
+  animation-duration: 3.3s;
+}
+
+.mascot--happy .mascot__blush {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blush 3.2s ease-in-out infinite;
+}
+
+.mascot--sleepy .mascot__eyes {
+  animation: mascot-sleep 7.5s ease-in-out infinite;
+}
+
+.mascot--sleepy .mascot__float {
+  animation-duration: 7s;
+}
+
+.mascot--focus .mascot__spark {
+  animation-duration: 2.4s;
+}
+
+.mascot--focus .mascot__leaf {
+  animation-duration: 5.8s;
+}
+
+@keyframes mascot-blush {
+  0%, 100% { opacity: 0.42; transform: scale(0.94); }
+  50% { opacity: 0.72; transform: scale(1.06); }
+}
+
+@keyframes mascot-sleep {
+  0%, 64%, 72%, 100% { transform: scaleY(1); }
+  66%, 70% { transform: scaleY(0.16); }
 }
 
 @keyframes mascot-float {

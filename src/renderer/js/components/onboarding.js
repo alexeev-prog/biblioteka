@@ -1,4 +1,5 @@
 import { esc } from '../dom.js';
+import { ACCENTS, ACCENT_KEYS } from '../../../shared/theme.js';
 import { icon } from '../icons.js';
 import { mascot } from '../mascot.js';
 
@@ -30,7 +31,7 @@ export const ONBOARDING_SLIDES = [
   }
 ];
 
-function localArt(enabled) {
+function localArt(enabled, accent) {
   return `<div class="local-card">
       <div class="local-card__row">
         <span>Локальная обработка</span>
@@ -40,8 +41,11 @@ function localArt(enabled) {
         </label>
       </div>
       <p class="local-card__caption">При локальной обработке записи и статистика не покидают компьютер.</p>
+      <div class="accent-picker accent-picker--onboarding" role="group" aria-label="Акцентный цвет">
+        ${ACCENT_KEYS.map((key) => `<button type="button" class="accent-swatch ${accent === key ? 'is-active' : ''}" data-action="onboarding-accent" data-value="${key}" title="${ACCENTS[key].label}" aria-label="${ACCENTS[key].label}" aria-pressed="${accent === key}"><span style="--swatch:${ACCENTS[key].hex}"></span></button>`).join('')}
+      </div>
     </div>
-    <div class="local-card__mascot">${mascot({ size: 184 })}</div>`;
+    <div class="local-card__mascot">${mascot({ size: 184, mood: 'happy' })}</div>`;
 }
 
 function yesterdayArt() {
@@ -55,7 +59,7 @@ function yesterdayArt() {
       </div>
       <div class="demo-today"><strong>Сегодня:</strong> подготовить повестку к встрече по бюджету и приложить отчёт.</div>
     </div>
-    ${mascot({ size: 150 })}`;
+    ${mascot({ size: 150, mood: 'calm' })}`;
 }
 
 function distractionArt() {
@@ -73,7 +77,7 @@ function distractionArt() {
         <div class="demo-distraction__item"><span class="dot c-blue"></span><span>Пролистал каналы в Telegram</span><span>10 мин</span></div>
       </div>
     </div>
-    ${mascot({ size: 142 })}`;
+    ${mascot({ size: 142, mood: 'sleepy' })}`;
 }
 
 function timelineArt() {
@@ -84,7 +88,7 @@ function timelineArt() {
       <div class="demo-timeline__row"><span>11:00</span><div class="demo-timeline__block c-blue">Исправил кодировку в CSV<small>11:00–11:50 · VS Code</small></div></div>
       <div class="demo-timeline__row"><span>12:00</span><div class="demo-timeline__block c-cyan">Обновил макет отчёта<small>12:00–12:50 · Figma</small></div></div>
     </div>
-    ${mascot({ size: 128 })}`;
+    ${mascot({ size: 128, mood: 'focus' })}`;
 }
 
 function commandsArt() {
@@ -95,21 +99,22 @@ function commandsArt() {
       <div class="demo-command"><span>${icon('calendar', { size: 13 })}Открыть расписание</span><kbd>Ctrl 4</kbd></div>
       <div class="demo-command"><span>${icon('target', { size: 13 })}Режим фокуса</span><kbd>Ctrl Shift F</kbd></div>
     </div>
-    ${mascot({ size: 140 })}`;
+    ${mascot({ size: 140, mood: 'happy' })}`;
 }
 
-function artFor(kind, enabled) {
+function artFor(kind, enabled, accent) {
   if (kind === 'yesterday') return yesterdayArt();
   if (kind === 'distraction') return distractionArt();
   if (kind === 'timeline') return timelineArt();
   if (kind === 'commands') return commandsArt();
-  return localArt(enabled);
+  return localArt(enabled, accent);
 }
 
 export function renderOnboarding(state) {
   const slideIndex = Math.min(ONBOARDING_SLIDES.length - 1, Math.max(0, Number(state.ui.onboardingSlide) || 0));
   const slide = ONBOARDING_SLIDES[slideIndex];
   const enabled = Boolean(state.ui.onboardingEnabled);
+  const accent = state.settings?.ui?.accent || 'green';
   const step = String(slideIndex + 1).padStart(2, '0');
   const total = String(ONBOARDING_SLIDES.length).padStart(2, '0');
   return `<div class="onboarding" data-view="onboarding">
@@ -123,9 +128,10 @@ export function renderOnboarding(state) {
       </div>
       <button type="button" class="btn btn-ghost btn-sm" data-action="onboarding-skip">Пропустить</button>
     </div>
+    <div class="onboarding__progress" aria-hidden="true"><span style="width:${((slideIndex + 1) / ONBOARDING_SLIDES.length) * 100}%"></span></div>
     <div class="onboarding__layout">
       <div class="onboarding__art">
-        <div class="onboarding__art-stack">${artFor(slide.art, enabled)}</div>
+        <div class="onboarding__art-stack">${artFor(slide.art, enabled, accent)}</div>
       </div>
       <div class="onboarding__copy">
         <div class="onboarding__step">Знакомство · ${step} / ${total}</div>

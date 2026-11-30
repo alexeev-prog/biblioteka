@@ -58,9 +58,10 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     ['01-day', `#/day/${today}`, '.timeline, .day-layout'],
     ['02-week', `#/week/${today}`, '.week-view'],
     ['03-stats', '#/stats', '.stats-view'],
-    ['04-schedule', `#/schedule/${today}`, '.schedule-view'],
-    ['05-journal', '#/journal', '.journal-view'],
-    ['06-settings', '#/settings', '.settings-view']
+    ['04-insights', '#/insights', '.insights-view'],
+    ['05-schedule', `#/schedule/${today}`, '.schedule-view'],
+    ['06-journal', '#/journal', '.journal-view'],
+    ['07-settings', '#/settings', '.settings-view']
   ];
   for (const [name, hash, selector] of steps) {
     await go(hash);
@@ -78,7 +79,7 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     }
     await go('#/focus');
     await waitFor('.focus-view');
-    await shot('07-focus');
+    await shot('08-focus');
     try {
       focusService.stop({ completed: false });
     } catch {
@@ -91,7 +92,7 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     `document.querySelector('[data-action="new-entry"]')?.click()`
   );
   await waitFor('.modal-layer.is-open .modal');
-  await shot('08-entry-dialog');
+  await shot('09-entry-dialog');
   await win.webContents.executeJavaScript(
     `document.querySelector('[data-modal-close]')?.click()`
   );
@@ -102,7 +103,7 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     `document.querySelector('[data-action="new-event"]')?.click()`
   );
   await waitFor('.modal-layer.is-open .modal');
-  await shot('09-event-dialog');
+  await shot('10-event-dialog');
   await win.webContents.executeJavaScript(
     `document.querySelector('[data-modal-close]')?.click()`
   );
@@ -113,5 +114,5 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     `document.querySelector('[data-action="export-open"]')?.click()`
   );
   await waitFor('.modal-layer.is-open .modal');
-  await shot('10-export-dialog');
+  await shot('11-export-dialog');
 }
