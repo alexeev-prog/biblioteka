@@ -1,0 +1,150 @@
+@font-face {
+  font-family: "InterVariable";
+  src: url("../assets/fonts/InterVariable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --font-sans: "InterVariable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Cantarell, "Noto Sans", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+
+  --bg: #f3f4f5;
+  --bg-soft: #eef0f2;
+  --surface: #ffffff;
+  --surface-2: #f5f6f8;
+  --surface-3: #e9ecef;
+  --surface-inverse: #15181b;
+  --text: #15181b;
+  --text-2: #5d6670;
+  --text-3: #8a939c;
+  --text-inverse: #ffffff;
+  --border: #e7eaed;
+  --border-strong: #d7dce1;
+  --divider: #eff1f3;
+  --accent: #7be03f;
+  --accent-strong: #55c41e;
+  --accent-soft: #eefbe5;
+  --accent-ink: #2b6b10;
+  --danger: #d9435d;
+  --danger-soft: #ffedf0;
+  --warning: #a66c00;
+  --warning-soft: #fff5df;
+  --success: #2f9557;
+  --success-soft: #e7f7ec;
+  --focus-ring: #2f6bff;
+  --button-bg: #15181b;
+  --button-text: #ffffff;
+  --dock-bg: rgba(255, 255, 255, 0.88);
+  --overlay: rgba(17, 21, 25, 0.42);
+  --shadow-xs: 0 1px 1px rgba(16, 24, 40, 0.03);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 1px 2px rgba(16, 24, 40, 0.03), 0 14px 34px -26px rgba(16, 24, 40, 0.28);
+  --shadow-lg: 0 2px 8px rgba(16, 24, 40, 0.06), 0 28px 70px -30px rgba(16, 24, 40, 0.35);
+
+  --r-xs: 8px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-2xl: 30px;
+  --r-full: 999px;
+
+  --rail-w: 78px;
+  --hour-h: 88px;
+
+  --cat-green: #3fbf6e;
+  --cat-green-tint: #e9f8ee;
+  --cat-green-ink: #166f3a;
+  --cat-violet: #9a63ea;
+  --cat-violet-tint: #f2eaff;
+  --cat-violet-ink: #6030aa;
+  --cat-blue: #4b8bf5;
+  --cat-blue-tint: #e8f1ff;
+  --cat-blue-ink: #1d55ac;
+  --cat-cyan: #12b8c9;
+  --cat-cyan-tint: #e2f8fa;
+  --cat-cyan-ink: #0a6d77;
+  --cat-orange: #f0a03c;
+  --cat-orange-tint: #fff1df;
+  --cat-orange-ink: #8a5406;
+  --cat-rose: #ef5f80;
+  --cat-rose-tint: #ffe8ed;
+  --cat-rose-ink: #a32c46;
+  --cat-amber: #d9ad1f;
+  --cat-amber-tint: #fbf2d5;
+  --cat-amber-ink: #745606;
+  --cat-teal: #24b59a;
+  --cat-teal-tint: #e1f7f2;
+  --cat-teal-ink: #0d6a5c;
+  --cat-slate: #7f8b9c;
+  --cat-slate-tint: #eef1f4;
+  --cat-slate-ink: #48525f;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0e10;
+  --bg-soft: #101316;
+  --surface: #14171a;
+  --surface-2: #1a1e21;
+  --surface-3: #22272c;
+  --surface-inverse: #f1f4f6;
+  --text: #f1f4f6;
+  --text-2: #a6b0b9;
+  --text-3: #7d8791;
+  --text-inverse: #101315;
+  --border: #242a2f;
+  --border-strong: #333b42;
+  --divider: #1d2226;
+  --accent: #8be455;
+  --accent-strong: #a0f06c;
+  --accent-soft: #1a2a14;
+  --accent-ink: #b9f397;
+  --danger: #ff7188;
+  --danger-soft: #331820;
+  --warning: #e2af52;
+  --warning-soft: #2f2615;
+  --success: #6fce94;
+  --success-soft: #14291d;
+  --focus-ring: #7aa2ff;
+  --button-bg: #f1f4f6;
+  --button-text: #121517;
+  --dock-bg: rgba(20, 23, 26, 0.9);
+  --overlay: rgba(0, 0, 0, 0.58);
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.22), 0 18px 40px -28px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 2px 10px rgba(0, 0, 0, 0.35), 0 32px 80px -30px rgba(0, 0, 0, 0.85);
+
+  --cat-green-tint: #163322;
+  --cat-green-ink: #8fe4ab;
+  --cat-violet-tint: #251a38;
+  --cat-violet-ink: #c9a8ff;
+  --cat-blue-tint: #152540;
+  --cat-blue-ink: #a3c6ff;
+  --cat-cyan-tint: #102c31;
+  --cat-cyan-ink: #7ce8f4;
+  --cat-orange-tint: #322313;
+  --cat-orange-ink: #ffc47d;
+  --cat-rose-tint: #331720;
+  --cat-rose-ink: #ffa0b4;
+  --cat-amber-tint: #302810;
+  --cat-amber-ink: #f2d06a;
+  --cat-teal-tint: #102c26;
+  --cat-teal-ink: #80e4d1;
+  --cat-slate-tint: #20262d;
+  --cat-slate-ink: #b9c5d2;
+}
+
+.c-green { --cat: var(--cat-green); --cat-tint: var(--cat-green-tint); --cat-ink: var(--cat-green-ink); }
+.c-violet { --cat: var(--cat-violet); --cat-tint: var(--cat-violet-tint); --cat-ink: var(--cat-violet-ink); }
+.c-blue { --cat: var(--cat-blue); --cat-tint: var(--cat-blue-tint); --cat-ink: var(--cat-blue-ink); }
+.c-cyan { --cat: var(--cat-cyan); --cat-tint: var(--cat-cyan-tint); --cat-ink: var(--cat-cyan-ink); }
+.c-orange { --cat: var(--cat-orange); --cat-tint: var(--cat-orange-tint); --cat-ink: var(--cat-orange-ink); }
+.c-rose { --cat: var(--cat-rose); --cat-tint: var(--cat-rose-tint); --cat-ink: var(--cat-rose-ink); }
+.c-amber { --cat: var(--cat-amber); --cat-tint: var(--cat-amber-tint); --cat-ink: var(--cat-amber-ink); }
+.c-teal { --cat: var(--cat-teal); --cat-tint: var(--cat-teal-tint); --cat-ink: var(--cat-teal-ink); }
+.c-slate { --cat: var(--cat-slate); --cat-tint: var(--cat-slate-tint); --cat-ink: var(--cat-slate-ink); }

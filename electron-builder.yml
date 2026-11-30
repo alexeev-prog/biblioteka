@@ -1,0 +1,42 @@
+appId: io.github.biblioteka
+productName: Biblioteka
+copyright: Copyright © 2026 Alexeev Bronislav
+directories:
+  output: dist
+  buildResources: assets
+files:
+  - src/**/*
+  - assets/**/*
+  - package.json
+  - LICENSE
+asar: true
+npmRebuild: false
+linux:
+  target:
+    - AppImage
+    - deb
+  executableName: biblioteka
+  category: Utility
+  icon: assets/icons
+  synopsis: Локальный дневник работы
+  description: Лента дня, статистика, расписание и выгрузки. Данные не покидают компьютер.
+  maintainer: Alexeev Bronislav
+  desktop:
+    entry:
+      Name: Biblioteka
+      GenericName: Дневник работы
+      Comment: Лента дня, статистика и расписание
+      Categories: Utility;Office;
+      Keywords: time;tracker;journal;stats;статистика;расписание;
+      StartupWMClass: Biblioteka
+win:
+  target: nsis
+  icon: assets/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target: dmg
+  category: public.app-category.productivity
+  icon: assets/icon.png

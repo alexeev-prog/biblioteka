@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Biblioteka</title>
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/base.css">
+  <link rel="stylesheet" href="./styles/views.css">
+</head>
+<body>
+  <div id="splash" class="splash">
+    <div class="splash__inner">
+      <div class="splash__mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="52" height="52">
+          <rect width="40" height="40" rx="12" fill="currentColor"></rect>
+          <path d="M13 9h14v22l-7-4.7L13 31Z" fill="#8de24d"></path>
+        </svg>
+      </div>
+      <div class="splash__word">biblioteka</div>
+      <div class="splash__hint">Открываем архив…</div>
+      <div class="splash__bar"><span></span></div>
+    </div>
+  </div>
+  <div id="app" class="app"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

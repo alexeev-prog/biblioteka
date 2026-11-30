@@ -1,0 +1,26 @@
+{
+  "name": "biblioteka",
+  "productName": "Biblioteka",
+  "version": "1.0.0",
+  "description": "Локальный дневник работы: лента дня, статистика, расписание и выгрузки",
+  "type": "module",
+  "main": "src/main/main.js",
+  "author": "Alexeev Bronislav",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test",
+    "icons": "node scripts/generate-icons.mjs",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "pack": "electron-builder --dir",
+    "demo": "node scripts/seed-demo.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

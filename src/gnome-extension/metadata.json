@@ -1,0 +1,7 @@
+{
+  "uuid": "biblioteka@local",
+  "name": "Biblioteka — активное окно",
+  "description": "Передаёт Biblioteka название активного окна через локальный D-Bus. Данные не покидают компьютер.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51", "52"],
+  "version": 1
+}
