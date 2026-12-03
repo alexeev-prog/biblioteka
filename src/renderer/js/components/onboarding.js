@@ -25,6 +25,11 @@ export const ONBOARDING_SLIDES = [
     art: 'timeline'
   },
   {
+    title: 'Планируйте, а не только записывайте',
+    text: 'Проекты, цели и блоки времени помогают защитить важное. Сравнивайте план с фактом и смотрите, куда действительно уходит неделя.',
+    art: 'plan'
+  },
+  {
     title: 'Всё под рукой',
     text: 'Ctrl+K открывает быстрые действия: новая запись, задача, фокус или переход в нужный раздел. Настройки и знакомство можно открыть в любой момент.',
     art: 'commands'
@@ -91,6 +96,18 @@ function timelineArt() {
     ${mascot({ size: 128, mood: 'focus' })}`;
 }
 
+function planArt() {
+  return `<div class="demo-card demo-plan">
+      <div class="demo-card__label"><span class="dot"></span>План недели</div>
+      <div class="demo-plan__project"><span class="dot c-violet"></span><strong>Релиз 3.0</strong><span>6 ч / 10 ч</span></div>
+      <div class="demo-plan__bar"><i style="width:60%"></i></div>
+      <div class="demo-plan__row"><span>Пн</span><span>Проектирование</span><small>10:00–11:30</small></div>
+      <div class="demo-plan__row"><span>Ср</span><span>Сборка и проверка</span><small>14:00–16:00</small></div>
+      <div class="demo-plan__goal"><span>Цель недели</span><strong>10 часов фокуса</strong><span>60%</span></div>
+    </div>
+    ${mascot({ size: 142, mood: 'focus' })}`;
+}
+
 function commandsArt() {
   return `<div class="demo-card demo-commands">
       <div class="demo-card__label"><span class="dot"></span>Быстрые действия</div>
@@ -106,6 +123,7 @@ function artFor(kind, enabled, accent) {
   if (kind === 'yesterday') return yesterdayArt();
   if (kind === 'distraction') return distractionArt();
   if (kind === 'timeline') return timelineArt();
+  if (kind === 'plan') return planArt();
   if (kind === 'commands') return commandsArt();
   return localArt(enabled, accent);
 }

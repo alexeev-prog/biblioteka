@@ -11,6 +11,7 @@ export const state = {
   focus: { active: false, lastCompleted: null },
   provider: null,
   integration: null,
+  projects: [],
   app: null,
   paths: null,
   warnings: [],
@@ -26,7 +27,8 @@ export const state = {
     error: null,
     loadedKey: null,
     schedule: [],
-    scheduleLoaded: false
+    scheduleLoaded: false,
+    plan: { projects: [], goals: [], plans: [], loaded: false }
   },
   ui: {
     onboarding: false,
@@ -75,6 +77,10 @@ export function rules() {
 export function setTracking(tracking) {
   state.tracking = tracking;
   if (tracking?.providerInfo) state.provider = tracking.providerInfo;
+}
+
+export function setProjects(projects) {
+  state.projects = Array.isArray(projects) ? projects : [];
 }
 
 export function setSchedule(schedule) {

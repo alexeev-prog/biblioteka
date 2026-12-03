@@ -168,18 +168,21 @@ export class ExportService {
     }
   }
 
-  _backupPayload() {
+  async _backupPayload() {
     const settings = this.settingsStore.get();
     const events = this.scheduleStore.getEvents();
-    return this.store.allDays().then((days) => ({
+    const days = await this.store.allDays();
+    const planning = this.store.exportPlanning ? await this.store.exportPlanning() : { projects: [], goals: [], plans: [] };
+    return {
       app: 'biblioteka',
       schema: SCHEMA_VERSION,
       appVersion: this.app.getVersion(),
       exportedAt: Date.now(),
       settings,
       schedule: { events },
+      planning,
       days
-    }));
+    };
   }
 
   async createBackup() {
@@ -195,7 +198,9 @@ export class ExportService {
       label: 'Резервная копия',
       entries: payload.days.reduce((sum, day) => sum + day.entries.length, 0),
       days: payload.days.length,
-      events: payload.schedule.events.length
+      events: payload.schedule.events.length,
+      projects: payload.planning.projects.length,
+      plans: payload.planning.plans.length
     };
   }
 
@@ -246,12 +251,16 @@ export class ExportService {
     await this.settingsStore.replace(payload.settings);
     await this.scheduleStore.replaceAll(payload.schedule?.events || []);
     const counts = await this.store.replaceDays(payload.days);
-    this.logger?.info('Импортирована резервная копия', { ...counts, events });
+    const planning = payload.planning && this.store.importPlanning
+      ? await this.store.importPlanning(payload.planning)
+      : null;
+    this.logger?.info('Импортирована резервная копия', { ...counts, events, planning });
     return {
       ok: true,
       entries: counts.entries,
       days: counts.days,
       events,
+      planning,
       needsRefresh: true
     };
   }

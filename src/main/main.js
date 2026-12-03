@@ -18,7 +18,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_HOST, APP_ID, APP_PROTOCOL } from '../shared/constants.js';
-import { diffCalendarDays, isValidDayKey, startOfDayMs, toDayKey } from '../shared/date.js';
+import { diffCalendarDays, endOfDayMs, isValidDayKey, startOfDayMs, toDayKey } from '../shared/date.js';
 import { formatDuration } from '../shared/format.js';
 import { validateCategories } from '../shared/categories.js';
 import { AtspiWatcher } from './atspi-watcher.js';
@@ -31,7 +31,7 @@ import { iconPath, RENDERER_DIR, SHARED_DIR, SRC_DIR, resolveDataDir } from './p
 import { ReminderService } from './reminders.js';
 import { ScheduleStore } from './schedule.js';
 import { SettingsStore } from './settings.js';
-import { EntryStore } from './store.js';
+import { SqliteEntryStore } from './sqlite-store.js';
 import { Tracker } from './tracker.js';
 import { WindowProvider } from './window-provider.js';
 
@@ -766,6 +766,12 @@ function handleScheduleChange({ action } = {}) {
   broadcast({ type: 'schedule', action, revision });
 }
 
+function handlePlanChange({ action } = {}) {
+  revision += 1;
+  broadcast({ type: 'plan', action, revision });
+  scheduleTrayMenu();
+}
+
 function handleTrackerStatus(status) {
   broadcast({ type: 'tracking', tracking: status });
   scheduleTrayMenu();
@@ -785,7 +791,7 @@ function registerIpc() {
 
   handle('app:bootstrap', async () => {
     if (!integrationCache) await integrationStatus(true);
-    return bootstrapPayload();
+    return { ...bootstrapPayload(), projects: await entryStore.listProjects() };
   });
 
   handle('app:complete-onboarding', async (enabled) => {
@@ -832,7 +838,9 @@ function registerIpc() {
 
   handle('entries:add', async (payload) => {
     const entry = asObject(payload);
-    return entryStore.add({ ...entry, source: 'manual' });
+    const saved = await entryStore.add({ ...entry, source: 'manual' });
+    entryStore.learnCategory(saved, saved.categoryId);
+    return saved;
   });
 
   handle('entries:update', async (payload) => {
@@ -843,12 +851,59 @@ function registerIpc() {
     delete patch.createdAt;
     delete patch.updatedAt;
     delete patch.source;
+    const before = await entryStore.getEntry(id, {
+      dayKey: data.dayKey && isValidDayKey(data.dayKey) ? data.dayKey : null
+    });
     const updated = await entryStore.update(id, patch, {
       dayKey: data.dayKey && isValidDayKey(data.dayKey) ? data.dayKey : null
     });
+    if (before && before.categoryId !== updated.categoryId) {
+      entryStore.learnCategory(before, updated.categoryId);
+    }
     tracker.releaseEntry(id);
     return updated;
   });
+
+  handle('plan:overview', async (payload) => {
+    const range = asRange(asObject(payload));
+    const [projects, goals, plans] = await Promise.all([
+      entryStore.listProjects(),
+      entryStore.listGoals(),
+      entryStore.listPlans(startOfDayMs(range.fromKey), endOfDayMs(range.toKey))
+    ]);
+    return { projects, goals, plans };
+  });
+
+  handle('projects:list', async () => entryStore.listProjects());
+  handle('projects:add', async (payload) => entryStore.addProject(asObject(payload)));
+  handle('projects:update', async (payload) => {
+    const data = asObject(payload);
+    return entryStore.updateProject(asString(data.id, 'идентификатор проекта', 80), asObject(data.patch || {}));
+  });
+  handle('projects:remove', async (payload) => entryStore.removeProject(asString(asObject(payload).id, 'идентификатор проекта', 80)));
+
+  handle('goals:list', async () => entryStore.listGoals());
+  handle('goals:add', async (payload) => entryStore.addGoal(asObject(payload)));
+  handle('goals:update', async (payload) => {
+    const data = asObject(payload);
+    return entryStore.updateGoal(asString(data.id, 'идентификатор цели', 80), asObject(data.patch || {}));
+  });
+  handle('goals:remove', async (payload) => entryStore.removeGoal(asString(asObject(payload).id, 'идентификатор цели', 80)));
+
+  handle('plans:list', async (payload) => {
+    const data = asObject(payload || {});
+    if (data.fromKey && data.toKey) {
+      const range = asRange(data);
+      return entryStore.listPlans(startOfDayMs(range.fromKey), endOfDayMs(range.toKey));
+    }
+    return entryStore.listPlans();
+  });
+  handle('plans:add', async (payload) => entryStore.addPlan(asObject(payload)));
+  handle('plans:update', async (payload) => {
+    const data = asObject(payload);
+    return entryStore.updatePlan(asString(data.id, 'идентификатор блока', 80), asObject(data.patch || {}));
+  });
+  handle('plans:remove', async (payload) => entryStore.removePlan(asString(asObject(payload).id, 'идентификатор блока', 80)));
 
   handle('entries:remove', async (payload) => {
     const data = asObject(payload);
@@ -1129,11 +1184,12 @@ async function startServices() {
   currentSettings = settings;
   nativeTheme.themeSource = settings.theme;
 
-  entryStore = new EntryStore({
+  entryStore = new SqliteEntryStore({
     dir: dataDir,
     logger,
     getCategories: () => currentSettings.categories,
-    onChange: handleEntriesChange
+    onChange: handleEntriesChange,
+    onPlanChange: handlePlanChange
   });
   await entryStore.init();
 
@@ -1187,6 +1243,7 @@ async function startServices() {
     getSettings: () => currentSettings,
     getIdleSeconds: () => powerMonitor.getSystemIdleTime(),
     getWindow: async () => provider.sample(),
+    getLearnedCategory: (sample) => entryStore.suggestCategory(sample),
     onStatus: handleTrackerStatus,
     onEntryCreated: () => focusService.countSwitch(),
     onNotice: ({ message }) => broadcastToast('warning', message),
@@ -1294,6 +1351,7 @@ async function shutdown() {
     }
     try {
       await entryStore?.flush();
+      entryStore?.close?.();
       await scheduleStore?.flush();
       await reminderService?.flush();
     } catch (error) {

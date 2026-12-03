@@ -293,6 +293,39 @@ test('auto category uses known windows and activities', () => {
   const fallback = sampleToActivity({ app: 'unknown-app', title: '' }, { captureTitles: true, categories, rules });
   assert.equal(fallback.title, 'Работа · Unknown app');
   assert.equal(fallback.categoryId, 'other');
+  const learned = sampleToActivity({ app: 'unknown-app', title: 'My custom window' }, {
+    captureTitles: true,
+    categories,
+    rules,
+    learnedCategory: 'documents'
+  });
+  assert.equal(learned.categoryId, 'documents');
+  const blank = sampleToActivity({ app: 'chrome', title: 'New Tab' }, { captureTitles: true, categories, rules });
+  assert.equal(blank.title, 'Работа · Chrome');
+});
+
+test('tracker applies a learned category from the user', async () => {
+  let now = at('2026-11-29', 9);
+  const store = fakeStore();
+  const settings = {
+    tracking: { enabled: true, captureTitles: true, sampleSeconds: 20, idleMinutes: 5, provider: 'off' },
+    categories,
+    rules
+  };
+  const tracker = new Tracker({
+    store,
+    getSettings: () => settings,
+    getIdleSeconds: () => 0,
+    getWindow: async () => ({ app: 'unknown-app', title: 'My custom window' }),
+    getLearnedCategory: () => 'documents',
+    onStatus: () => {},
+    logger,
+    now: () => now
+  });
+  tracker.setSettings(settings);
+  await tracker.tick();
+  assert.equal(store.entries[0].categoryId, 'documents');
+  assert.equal(tracker.status().currentKind, 'write');
 });
 
 test('Windows provider parses foreground app and title', () => {

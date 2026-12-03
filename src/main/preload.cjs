@@ -34,6 +34,27 @@ contextBridge.exposeInMainWorld('biblioteka', {
     remove: (payload) => invoke('entries:remove', payload),
     restore: (entry) => invoke('entries:restore', entry)
   },
+  plan: {
+    overview: (range) => invoke('plan:overview', range)
+  },
+  projects: {
+    list: () => invoke('projects:list'),
+    add: (project) => invoke('projects:add', project),
+    update: (payload) => invoke('projects:update', payload),
+    remove: (payload) => invoke('projects:remove', payload)
+  },
+  goals: {
+    list: () => invoke('goals:list'),
+    add: (goal) => invoke('goals:add', goal),
+    update: (payload) => invoke('goals:update', payload),
+    remove: (payload) => invoke('goals:remove', payload)
+  },
+  plans: {
+    list: (range) => invoke('plans:list', range),
+    add: (block) => invoke('plans:add', block),
+    update: (payload) => invoke('plans:update', payload),
+    remove: (payload) => invoke('plans:remove', payload)
+  },
   schedule: {
     list: () => invoke('schedule:list'),
     add: (event) => invoke('schedule:add', event),

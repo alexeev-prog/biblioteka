@@ -40,9 +40,9 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
 
   if (onboarding) {
     await waitFor('.onboarding');
-    for (let index = 1; index <= 5; index += 1) {
+    for (let index = 1; index <= 6; index += 1) {
       await shot(`onboarding-${index}`);
-      if (index < 5) {
+      if (index < 6) {
         await win.webContents.executeJavaScript(
           `document.querySelector('[data-onboarding-next]')?.click()`
         );
@@ -59,9 +59,10 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     ['02-week', `#/week/${today}`, '.week-view'],
     ['03-stats', '#/stats', '.stats-view'],
     ['04-insights', '#/insights', '.insights-view'],
-    ['05-schedule', `#/schedule/${today}`, '.schedule-view'],
-    ['06-journal', '#/journal', '.journal-view'],
-    ['07-settings', '#/settings', '.settings-view']
+    ['05-plan', '#/plan', '.plan-view'],
+    ['06-schedule', `#/schedule/${today}`, '.schedule-view'],
+    ['07-journal', '#/journal', '.journal-view'],
+    ['08-settings', '#/settings', '.settings-view']
   ];
   for (const [name, hash, selector] of steps) {
     await go(hash);
@@ -79,7 +80,7 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     }
     await go('#/focus');
     await waitFor('.focus-view');
-    await shot('08-focus');
+    await shot('09-focus');
     try {
       focusService.stop({ completed: false });
     } catch {
@@ -92,7 +93,7 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     `document.querySelector('[data-action="new-entry"]')?.click()`
   );
   await waitFor('.modal-layer.is-open .modal');
-  await shot('09-entry-dialog');
+  await shot('10-entry-dialog');
   await win.webContents.executeJavaScript(
     `document.querySelector('[data-modal-close]')?.click()`
   );
@@ -103,7 +104,7 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     `document.querySelector('[data-action="new-event"]')?.click()`
   );
   await waitFor('.modal-layer.is-open .modal');
-  await shot('10-event-dialog');
+  await shot('11-event-dialog');
   await win.webContents.executeJavaScript(
     `document.querySelector('[data-modal-close]')?.click()`
   );
@@ -114,5 +115,5 @@ export async function runSmoke({ win, outDir, logger, onboarding = false, focusS
     `document.querySelector('[data-action="export-open"]')?.click()`
   );
   await waitFor('.modal-layer.is-open .modal');
-  await shot('11-export-dialog');
+  await shot('12-export-dialog');
 }

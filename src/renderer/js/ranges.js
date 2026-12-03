@@ -74,6 +74,11 @@ export function insightsRange() {
   };
 }
 
+export function planRange() {
+  const today = todayKey();
+  return { fromKey: startOfWeek(today), toKey: endOfWeek(today) };
+}
+
 export function buildLoadSpec(route, state) {
   if (route.name === 'day') {
     return {
@@ -102,6 +107,17 @@ export function buildLoadSpec(route, state) {
       toKey: range.toKey,
       entries: true,
       schedule: false
+    };
+  }
+  if (route.name === 'plan') {
+    const range = planRange();
+    return {
+      key: `plan:${range.fromKey}`,
+      fromKey: range.fromKey,
+      toKey: range.toKey,
+      entries: true,
+      schedule: false,
+      plan: true
     };
   }
   if (route.name === 'insights') {

@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { state, setSchedule, setTracking } from './state.js';
+import { state, setProjects, setSchedule, setTracking } from './state.js';
 import { applyAccent, applyTheme, themeIcon, themeLabel } from './theme.js';
 import { ensureRoute, navigate, parseRoute, routeSignature } from './router.js';
 import { ONBOARDING_SLIDES, renderOnboarding } from './components/onboarding.js';
@@ -7,6 +7,7 @@ import { renderDay } from './views/day.js';
 import { renderWeek } from './views/week.js';
 import { renderStats } from './views/stats.js';
 import { renderInsights } from './views/insights.js';
+import { renderPlan } from './views/plan.js';
 import { renderSchedule } from './views/schedule.js';
 import { renderJournal } from './views/journal.js';
 import { renderSettings } from './views/settings.js';
@@ -17,6 +18,7 @@ import { openScheduleEditor } from './components/schedule-editor.js';
 import { openCategoryEditor, openRuleEditor } from './components/category-rule-editors.js';
 import { openExportDialog } from './components/export-dialog.js';
 import { openCommandPalette } from './components/command-palette.js';
+import { openGoalEditor, openPlanEditor, openProjectEditor } from './components/planning-editors.js';
 import { confirmDialog, isModalOpen } from './components/modal.js';
 import { showToast } from './components/toast.js';
 import { errorMessage } from './components/errors.js';
@@ -38,6 +40,7 @@ const VIEWS = {
   week: renderWeek,
   stats: renderStats,
   insights: renderInsights,
+  plan: renderPlan,
   schedule: renderSchedule,
   journal: renderJournal,
   settings: renderSettings,
@@ -82,6 +85,7 @@ function applyBoot(boot) {
   state.tracking = boot.tracking;
   state.focus = boot.focus || { active: false, lastCompleted: null };
   state.provider = boot.provider || boot.tracking?.providerInfo || null;
+  setProjects(boot.projects || []);
   state.integration = boot.integration;
   state.app = boot.app;
   state.paths = boot.paths;
@@ -110,6 +114,7 @@ function buildShell() {
     { name: 'week', label: 'Неделя', iconName: 'calendar-days', href: `#/week/${dateForNav}` },
     { name: 'stats', label: 'Статистика', iconName: 'chart', href: '#/stats' },
     { name: 'insights', label: 'Инсайты', iconName: 'flame', href: '#/insights' },
+    { name: 'plan', label: 'План', iconName: 'target', href: '#/plan' },
     { name: 'schedule', label: 'Расписание', iconName: 'calendar', href: `#/schedule/${dateForNav}` },
     { name: 'journal', label: 'Журнал', iconName: 'list', href: '#/journal' }
   ];
@@ -367,6 +372,9 @@ async function loadRouteData(options = {}) {
   if (spec.schedule && !state.data.scheduleLoaded) {
     tasks.push(api.schedule.list());
   }
+  if (spec.plan) {
+    tasks.push(api.plan.overview({ fromKey: spec.fromKey, toKey: spec.toKey }));
+  }
   try {
     const results = await Promise.all(tasks);
     if (token !== state.ui.loadToken) return;
@@ -379,6 +387,17 @@ async function loadRouteData(options = {}) {
     }
     if (spec.schedule) {
       if (!state.data.scheduleLoaded) setSchedule(results[index++] || []);
+      state.data.loadedKey = spec.key;
+    }
+    if (spec.plan) {
+      const planData = results[index++] || {};
+      state.data.plan = {
+        projects: planData.projects || [],
+        goals: planData.goals || [],
+        plans: planData.plans || [],
+        loaded: true
+      };
+      setProjects(state.data.plan.projects);
       state.data.loadedKey = spec.key;
     }
     state.data.error = null;
@@ -536,6 +555,20 @@ function openEditEntry(id) {
   openEntryEditor({ entry, onChanged: () => loadRouteData() });
 }
 
+async function refreshProjects() {
+  try {
+    setProjects(await api.projects.list());
+  } catch {
+    // Keep the last known projects if the database is temporarily busy.
+  }
+}
+
+async function reloadPlan() {
+  await refreshProjects();
+  if (state.route.name === 'plan') await loadRouteData();
+  else render();
+}
+
 function startOnboarding() {
   state.ui.onboarding = true;
   state.ui.onboardingSlide = 0;
@@ -552,6 +585,7 @@ function openQuickActions() {
     { id: 'today', label: 'Открыть сегодня', icon: 'clock', kbd: 'T', run: () => navigate(`#/day/${todayKey()}`) },
     { id: 'stats', label: 'Статистика', hint: 'Сводка по времени', icon: 'chart', kbd: 'Ctrl 3', run: () => navigate('#/stats') },
     { id: 'insights', label: 'Инсайты', hint: 'Пульс недели и личный ритм', icon: 'flame', kbd: 'Ctrl 6', run: () => navigate('#/insights') },
+    { id: 'plan', label: 'План', hint: 'Проекты, цели и блоки времени', icon: 'target', kbd: 'Ctrl 7', run: () => navigate('#/plan') },
     { id: 'schedule', label: 'Расписание', icon: 'calendar', kbd: 'Ctrl 4', run: () => navigate(`#/schedule/${todayKey()}`) },
     { id: 'journal', label: 'Журнал записей', icon: 'list', kbd: 'Ctrl 5', run: () => navigate('#/journal') },
     { id: 'export', label: 'Экспорт отчёта', hint: 'CSV, Markdown, HTML или PDF', icon: 'download', run: () => { const context = document.createElement('button'); context.dataset.context = 'stats'; openExportFromButton(context); } },
@@ -746,6 +780,75 @@ async function handleAction(action, element) {
     case 'new-entry':
       openNewEntry();
       return;
+    case 'new-project':
+      openProjectEditor({ onChanged: reloadPlan });
+      return;
+    case 'edit-project': {
+      const project = (state.data.plan?.projects || state.projects || []).find((item) => item.id === element.dataset.id);
+      if (project) openProjectEditor({ project, onChanged: reloadPlan });
+      return;
+    }
+    case 'delete-project': {
+      const project = (state.data.plan?.projects || state.projects || []).find((item) => item.id === element.dataset.id);
+      if (!project) return;
+      confirmDialog({
+        title: 'Удалить проект?',
+        message: `Проект «${project.name}» будет удалён. Записи останутся, но потеряют привязку к проекту.`,
+        confirmLabel: 'Удалить',
+        onConfirm: async () => {
+          await api.projects.remove({ id: project.id });
+          await reloadPlan();
+          showToast('Проект удалён', { kind: 'success' });
+        }
+      });
+      return;
+    }
+    case 'new-goal':
+      openGoalEditor({ onChanged: reloadPlan });
+      return;
+    case 'edit-goal': {
+      const goal = (state.data.plan?.goals || []).find((item) => item.id === element.dataset.id);
+      if (goal) openGoalEditor({ goal, onChanged: reloadPlan });
+      return;
+    }
+    case 'delete-goal': {
+      const goal = (state.data.plan?.goals || []).find((item) => item.id === element.dataset.id);
+      if (!goal) return;
+      confirmDialog({
+        title: 'Удалить цель?',
+        message: `Цель «${goal.title}» больше не будет отображаться.`,
+        confirmLabel: 'Удалить',
+        onConfirm: async () => {
+          await api.goals.remove({ id: goal.id });
+          await reloadPlan();
+          showToast('Цель удалена', { kind: 'success' });
+        }
+      });
+      return;
+    }
+    case 'new-plan':
+      openPlanEditor({ dateKey: element.dataset.date || todayKey(), onChanged: reloadPlan });
+      return;
+    case 'edit-plan': {
+      const plan = (state.data.plan?.plans || []).find((item) => item.id === element.dataset.id);
+      if (plan) openPlanEditor({ plan, onChanged: reloadPlan });
+      return;
+    }
+    case 'delete-plan': {
+      const plan = (state.data.plan?.plans || []).find((item) => item.id === element.dataset.id);
+      if (!plan) return;
+      confirmDialog({
+        title: 'Удалить блок?',
+        message: `Блок «${plan.title}» будет удалён из плана.`,
+        confirmLabel: 'Удалить',
+        onConfirm: async () => {
+          await api.plans.remove({ id: plan.id });
+          await reloadPlan();
+          showToast('Блок удалён', { kind: 'success' });
+        }
+      });
+      return;
+    }
     case 'timeline-zoom': {
       const current = Number(state.settings?.ui?.timelineZoom) || 88;
       const delta = Number(element.dataset.delta) || 0;
@@ -1103,7 +1206,7 @@ function handleKeydown(event) {
     navigate('#/focus');
     return;
   }
-  if (command && ['1', '2', '3', '4', '5', '6'].includes(key)) {
+  if (command && ['1', '2', '3', '4', '5', '6', '7'].includes(key)) {
     event.preventDefault();
     const base = ['day', 'week', 'schedule'].includes(state.route.name) ? state.route.dateKey : todayKey();
     const routes = {
@@ -1112,7 +1215,8 @@ function handleKeydown(event) {
       3: '#/stats',
       4: `#/schedule/${base}`,
       5: '#/journal',
-      6: '#/insights'
+      6: '#/insights',
+      7: '#/plan'
     };
     navigate(routes[key]);
     return;
@@ -1206,6 +1310,10 @@ function handleEvent(event) {
       return;
     case 'schedule':
       loadSchedule();
+      return;
+    case 'plan':
+      if (state.route.name === 'plan') loadRouteData();
+      else refreshProjects().then(() => render()).catch(() => {});
       return;
     case 'integration':
       state.integration = event.status;

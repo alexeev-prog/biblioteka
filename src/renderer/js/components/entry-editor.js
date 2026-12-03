@@ -27,11 +27,19 @@ function isRunning(entry) {
   return state.tracking?.currentEntryId === entry.id || state.tracking?.manual?.id === entry.id;
 }
 
+function projectChoices(projects, selectedId) {
+  return `<select name="projectId">
+    <option value="">Без проекта</option>
+    ${(projects || []).map((project) => `<option value="${esc(project.id)}" ${project.id === selectedId ? 'selected' : ''}>${esc(project.name)}</option>`).join('')}
+  </select>`;
+}
+
 function defaultForm({ entry, dateKey, hour }) {
   if (entry) {
     return {
       title: entry.title,
       categoryId: entry.categoryId,
+      projectId: entry.projectId || '',
       date: toDayKey(entry.start),
       start: formatTime(entry.start),
       end: formatTime(entry.end),
@@ -59,6 +67,7 @@ function defaultForm({ entry, dateKey, hour }) {
   return {
     title: '',
     categoryId: state.tracking?.currentCategoryId || 'other',
+    projectId: '',
     date: day,
     start: minutesToClock(startMinutes),
     end: minutesToClock(endMinutes),
@@ -94,6 +103,10 @@ export function openEntryEditor(options = {}) {
       <span>Категория</span>
       ${categoryChoices(state.settings?.categories || [], form.categoryId)}
     </div>
+    <label class="field">
+      <span>Проект</span>
+      ${projectChoices(state.projects || [], form.projectId)}
+    </label>
     <div class="field-row field-row--three">
       <label class="field"><span>Дата</span><input type="date" name="date" value="${esc(form.date)}" ${running ? 'disabled' : ''}></label>
       <label class="field"><span>Начало</span><input type="time" name="start" value="${esc(form.start)}" ${running ? 'disabled' : ''}></label>
@@ -147,6 +160,7 @@ export function openEntryEditor(options = {}) {
       const titleValue = root.querySelector('[name="title"]').value.trim();
       if (!titleValue) throw new Error('Укажите название записи');
       const categoryId = root.querySelector('input[name="category"]:checked')?.value || 'other';
+      const projectId = root.querySelector('[name="projectId"]')?.value || '';
       const note = root.querySelector('[name="note"]').value;
       const date = root.querySelector('[name="date"]').value;
       const start = root.querySelector('[name="start"]').value;
@@ -156,7 +170,7 @@ export function openEntryEditor(options = {}) {
           await api.entries.update({
             id: entry.id,
             dayKey: entry.dayKey || toDayKey(entry.start),
-            patch: { title: titleValue, categoryId, note }
+            patch: { title: titleValue, categoryId, projectId, note }
           });
         } else {
           const { startMs, endMs } = computeTimes(date, start, end);
@@ -167,6 +181,7 @@ export function openEntryEditor(options = {}) {
           const payload = {
             title: titleValue,
             categoryId,
+            projectId,
             start: startMs,
             end: endMs,
             note

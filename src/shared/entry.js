@@ -88,6 +88,7 @@ export function normalizeEntry(input, { categories = [], now = Date.now(), id = 
   const categoryIds = new Set(categories.map((category) => category.id));
   const categoryId = categoryIds.has(input.categoryId) ? input.categoryId : 'other';
   const source = ENTRY_SOURCES.includes(input.source) ? input.source : 'manual';
+  const projectId = RE_ID.test(String(input.projectId || '')) ? String(input.projectId) : null;
   const entryId = RE_ID.test(String(input.id || '')) ? String(input.id) : (id || makeId());
   const createdAt = preserveCreatedAt && Number.isFinite(Number(input.createdAt))
     ? Math.min(Number(input.createdAt), now)
@@ -99,6 +100,7 @@ export function normalizeEntry(input, { categories = [], now = Date.now(), id = 
     start,
     end,
     source,
+    projectId,
     app: sanitizeText(input.app, 80) || null,
     note: sanitizeNote(input.note),
     createdAt,
@@ -116,6 +118,7 @@ export function normalizeStoredEntry(input, { categories = [] } = {}) {
   const categoryIds = new Set(categories.map((category) => category.id));
   const categoryId = categoryIds.has(input.categoryId) ? input.categoryId : 'other';
   const source = ENTRY_SOURCES.includes(input.source) ? input.source : 'import';
+  const projectId = RE_ID.test(String(input.projectId || '')) ? String(input.projectId) : null;
   const id = RE_ID.test(String(input.id || '')) ? String(input.id) : null;
   if (!id) return null;
   return {
@@ -125,6 +128,7 @@ export function normalizeStoredEntry(input, { categories = [] } = {}) {
     start,
     end,
     source,
+    projectId,
     app: sanitizeText(input.app, 80) || null,
     note: sanitizeNote(input.note),
     createdAt: Number.isFinite(Number(input.createdAt)) ? Number(input.createdAt) : start,

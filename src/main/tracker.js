@@ -178,7 +178,7 @@ export function prettifyAppName(raw) {
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1, 40);
 }
 
-export function sampleToActivity(sample, { captureTitles = true, categories = [], rules = [] } = {}) {
+export function sampleToActivity(sample, { captureTitles = true, categories = [], rules = [], learnedCategory = null } = {}) {
   if (!sample || (!sample.app && !sample.title)) {
     return {
       app: null,
@@ -193,14 +193,17 @@ export function sampleToActivity(sample, { captureTitles = true, categories = []
     title: captureTitles ? rawTitle : '',
     app: app || sample.app
   });
-  const title = captureTitles && rawTitle ? activity.title : '';
+  const cleanTitle = activity.title === app ? '' : activity.title;
+  const title = captureTitles && rawTitle ? cleanTitle : '';
   const inferredCategory = inferCategory(categories, rules, {
     title,
     app: `${sample.app || ''} ${app}`.trim()
   });
+  const suggestedCategory = suggestCategory({ title, app: sample.app || app, categories });
+  const learned = categories.some((category) => category.id === learnedCategory) ? learnedCategory : null;
   const categoryId = inferredCategory !== 'other'
     ? inferredCategory
-    : suggestCategory({ title, app: sample.app || app, categories });
+    : (learned || suggestedCategory);
   const displayTitle = title || (app ? `Работа · ${app}` : 'Работа за компьютером');
   return {
     app: app || null,
@@ -224,6 +227,7 @@ export class Tracker {
     getSettings,
     getIdleSeconds,
     getWindow,
+    getLearnedCategory,
     onStatus,
     onEntryCreated,
     onNotice,
@@ -234,6 +238,7 @@ export class Tracker {
     this.getSettings = getSettings;
     this.getIdleSeconds = getIdleSeconds;
     this.getWindow = getWindow;
+    this.getLearnedCategory = getLearnedCategory || (() => null);
     this.onStatus = onStatus || (() => {});
     this.onEntryCreated = onEntryCreated || (() => {});
     this.onNotice = onNotice || (() => {});
@@ -476,10 +481,17 @@ export class Tracker {
         this.logger?.warn('Провайдер окон вернул ошибку', error);
       }
       if (sample && !sample.app && !sample.title) sample = null;
+      let learnedCategory = null;
+      try {
+        learnedCategory = sample ? this.getLearnedCategory(sample) : null;
+      } catch (error) {
+        this.logger?.warn('Не удалось получить выученную категорию', error);
+      }
       const desired = sampleToActivity(sample, {
         captureTitles: this.settings.tracking.captureTitles,
         categories: this.settings.categories || [],
-        rules: this.settings.rules || []
+        rules: this.settings.rules || [],
+        learnedCategory
       });
 
       if (this.current && toDayKey(now) !== toDayKey(this.current.start)) {
