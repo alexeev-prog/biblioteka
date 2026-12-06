@@ -1129,12 +1129,33 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--m
       cur.y += dy * 0.14;
       if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) { cur.x = target.x; cur.y = target.y; }
       pet.style.transform = 'translate3d(' + Math.round(cur.x) + 'px,' + Math.round(cur.y) + 'px,0)';
+      if (raf === null || typeof raf !== 'number') return; // stopped
       raf = requestAnimationFrame(loop);
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', function () { onScroll(); }, { passive: true });
     window.addEventListener('mousemove', onMouse, { passive: true });
     onScroll();
+    // ensure the loop runs even if rAF is throttled (hidden tab / headless)
+    var started = false;
+    function ensureLoop() {
+      if (started) return;
+      started = true;
+      var tick = function () {
+        target.x = Math.min(Math.max(baseX + (target.x - baseX) * 0.9, 8), vw - petW - 8);
+        target.y = Math.min(Math.max(baseY + (target.y - baseY) * 0.9, 20), vh - petH - 10);
+        var dx = target.x - cur.x;
+        var dy = target.y - cur.y;
+        cur.x += dx * 0.16;
+        cur.y += dy * 0.16;
+        pet.style.transform = 'translate3d(' + Math.round(cur.x) + 'px,' + Math.round(cur.y) + 'px,0)';
+        if (started) setTimeout(tick, 32);
+      };
+      tick();
+    }
+    // start with rAF; fall back to setTimeout if rAF doesn't fire quickly
+    raf = requestAnimationFrame(function () { if (!started) { started = true; raf = null; } });
+    setTimeout(function () { if (!started) ensureLoop(); }, 300);
     raf = requestAnimationFrame(loop);
 
     // show the mascot for the first time
