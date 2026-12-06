@@ -11,6 +11,7 @@ const INTERFACE_XML = `<node>
     <method name="Get">
       <arg type="s" direction="out" name="app"/>
       <arg type="s" direction="out" name="title"/>
+      <arg type="s" direction="out" name="className"/>
     </method>
   </interface>
 </node>`;
@@ -21,7 +22,7 @@ export default class BibliotekaExtension extends Extension {
     this._dbus = Gio.DBusExportedObject.wrapJSObject(INTERFACE_XML, {
       Get: () => {
         const win = global.display.focus_window;
-        if (!win) return ['', ''];
+        if (!win) return ['', '', ''];
         let wmClass = '';
         let appId = '';
         let appName = '';
@@ -57,7 +58,7 @@ export default class BibliotekaExtension extends Extension {
         const preferred = wmClass && !generic.has(String(wmClass).toLowerCase())
           ? wmClass
           : (appId || appName || wmClass);
-        return [String(preferred || ''), String(title)];
+        return [String(preferred || ''), String(title), String(wmClass || '')];
       }
     });
     this._dbus.export(Gio.DBus.session, OBJECT_PATH);

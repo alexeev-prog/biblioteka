@@ -126,12 +126,17 @@ function categoryRows(state) {
 
 function ruleRow(rule, state) {
   const category = getCategory(state.settings?.categories || [], rule.categoryId) || { name: 'Другое', color: 'slate' };
+  const kindLabel = rule.field === 'title' ? 'заголовок'
+    : rule.field === 'app' ? 'приложение'
+      : rule.field === 'class' ? 'класс окна'
+        : 'везде';
+  const modeLabel = rule.matchMode === 'regex' ? 'regex' : '';
   return `<div class="rule-row">
     <label class="toggle" title="Правило включено">
       <input type="checkbox" data-rule-toggle="${esc(rule.id)}" ${rule.enabled ? 'checked' : ''}>
       <span class="switch switch--sm"></span>
     </label>
-    <span class="rule-row__patterns">${esc(rule.patterns.join(', '))}</span>
+    <span class="rule-row__patterns">${modeLabel ? `<em class="rule-badge">${esc(modeLabel)}</em>` : ''}${esc(rule.patterns.join(', '))}<span class="rule-row__where">· ${kindLabel}</span></span>
     <span class="rule-row__category"><span class="dot ${categoryClass(category.color)}"></span>${esc(category.name)}</span>
     <div class="rule-row__actions">
       <button type="button" class="icon-btn" data-action="edit-rule" data-id="${esc(rule.id)}" title="Изменить правило" aria-label="Изменить правило">${icon('pencil', { size: 14 })}</button>
@@ -145,7 +150,7 @@ function rulesBlock(state) {
   const custom = rules.filter((rule) => !rule.builtin);
   const builtin = rules.filter((rule) => rule.builtin);
   return `<div class="rule-list">
-    ${custom.length ? custom.map((rule) => ruleRow(rule, state)).join('') : '<p class="muted small" style="padding:4px 0 8px">Своих правил пока нет. Добавьте слова, которые встречаются в названиях окон.</p>'}
+    ${custom.length ? custom.map((rule) => ruleRow(rule, state)).join('') : '<p class="muted small" style="padding:4px 0 8px">Своих правил пока нет. Добавьте слова, регулярные выражения или классы окон.</p>'}
   </div>
   <div class="settings-actions"><button type="button" class="btn btn-secondary btn-sm" data-action="add-rule">${icon('plus', { size: 14 })}Правило</button></div>
   ${builtin.length ? `<details class="rules-defaults">
@@ -206,6 +211,12 @@ export function renderSettings(state) {
               items: [[80, '80%'], [90, '90%'], [100, '100%'], [110, '110%'], [125, '125%'], [150, '150%']],
               width: 100
             }))}
+            ${settingRow('Плотность списков', 'Насколько близко расположены записи в ленте и журнале.', selectInput('ui.density', settings.ui.density ?? 'comfortable', {
+              label: 'Плотность',
+              items: [['cozy', 'Просторно'], ['comfortable', 'Обычно'], ['compact', 'Компактно']],
+              width: 120
+            }))}
+            ${settingRow('Заметки в ленте', 'Показывать знак заметки и текст заметки в записях дня.', toggleInput('ui.showNotes', settings.ui.showNotes ?? true))}
           </div>
         </section>
 
@@ -296,14 +307,47 @@ export function renderSettings(state) {
 
         <section class="card settings-card">
           <div class="settings-card__head">
+            <span class="settings-icon">${icon('refresh', { size: 17 })}</span>
+            <div><h2>Обновления</h2><p>Новые версии приходят с GitHub Releases</p></div>
+          </div>
+          <div class="settings-rows">
+            ${settingRow('Автоматически проверять обновления', 'При запуске Biblioteka тихо проверит новую версию на GitHub. Загрузка и установка всегда по вашему решению.', toggleInput('updates.checkOnStart', settings.updates?.checkOnStart ?? true))}
+            ${settingRow('Устанавливать без подтверждения', 'После загрузки новая версия установится сама и перезапустит приложение. Не рекомендуется, если вы не готовы к перезапуску в любой момент.', toggleInput('updates.autoInstall', settings.updates?.autoInstall ?? false))}
+          </div>
+          <div class="settings-actions" style="gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="update-check" ${state.update?.checking ? 'disabled' : ''}>${icon('refresh', { size: 14 })}${state.update?.checking ? 'Проверяем…' : 'Проверить обновления'}</button>
+            ${state.update?.available ? `<button type="button" class="btn btn-primary btn-sm" data-action="update-install" ${state.update?.downloading ? 'disabled' : ''}>${state.update?.downloading ? 'Скачиваем…' : `Установить ${esc(state.update.available.version)}`}</button>` : ''}
+            ${state.update?.installPending ? `<button type="button" class="btn btn-primary btn-sm" data-action="update-apply">Перезапустить и установить</button>` : ''}
+          </div>
+          <p class="settings-note" id="update-status">${state.update?.status || 'Проверки выполняются по запросу — приложение само ничего не загружает без вашего согласия.'}</p>
+        </section>
+
+        <section class="card settings-card">
+          <div class="settings-card__head">
             <span class="settings-icon">${icon('database', { size: 17 })}</span>
             <div><h2>Данные</h2><p>Резервные копии и локальное хранилище</p></div>
           </div>
           <div class="settings-rows">
+            ${settingRow('Автоматические копии', 'Полная резервная копия со всеми записями, проектами и расписанием сохраняется в папку данных по расписанию.', toggleInput('backups.enabled', settings.backups?.enabled ?? false))}
+            ${settingRow('Частота', 'Как часто создавать автоматическую копию.', selectInput('backups.interval', settings.backups?.interval ?? 'daily', {
+              label: 'Частота копий',
+              items: [['daily', 'Каждый день'], ['weekly', 'Каждую неделю'], ['monthly', 'Каждый месяц']],
+              width: 140
+            }))}
+            ${settingRow('Хранить копий', 'Сколько последних автоматических копий оставлять. Старые удаляются, чтобы папка не росла бесконечно.', selectInput('backups.retention', settings.backups?.retention ?? 7, {
+              label: 'Сколько хранить',
+              items: [[3, '3'], [5, '5'], [7, '7'], [14, '14'], [30, '30']],
+              width: 90
+            }))}
+            ${settingRow('Тема отчётов', 'Цвет HTML и PDF отчётов при выгрузке.', selectInput('export.theme', settings.export?.theme ?? 'light', {
+              label: 'Тема отчётов',
+              items: [['light', 'Светлая'], ['dark', 'Тёмная']],
+              width: 110
+            }))}
             <div class="settings-row">
               <div class="settings-copy">
                 <div class="settings-label">Папка данных</div>
-                <div class="settings-desc">Записи, настройки и расписание хранятся здесь.</div>
+                <div class="settings-desc">Записи, настройки, расписание и автоматические копии хранятся здесь.</div>
                 <div class="path-field"><span>${esc(dataDir)}</span></div>
               </div>
               <div class="settings-control"><button type="button" class="btn btn-secondary btn-sm" data-action="open-data-folder">Открыть</button></div>
@@ -312,6 +356,7 @@ export function renderSettings(state) {
           <div class="settings-actions">
             <button type="button" class="btn btn-secondary btn-sm" data-action="backup-export">${icon('download', { size: 14 })}Сохранить копию</button>
             <button type="button" class="btn btn-secondary btn-sm" data-action="backup-import">${icon('upload', { size: 14 })}Импортировать</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="backup-now-automatic">${icon('database', { size: 14 })}Создать авто-копию</button>
           </div>
           <div class="danger-zone">
             <button type="button" class="btn btn-ghost btn-sm danger-text" data-action="clear-entries">${icon('trash', { size: 14 })}Удалить все записи</button>

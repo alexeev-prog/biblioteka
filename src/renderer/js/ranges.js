@@ -30,6 +30,10 @@ export function statsRange(state) {
   let toKey = today;
   if (mode === '30') fromKey = addDays(today, -29);
   if (mode === '90') fromKey = addDays(today, -89);
+  if (mode === 'year') {
+    fromKey = `${today.slice(0, 4)}-01-01`;
+    toKey = today;
+  }
   if (mode === 'custom') {
     fromKey = isValidDayKey(state.ui.statsFrom) ? state.ui.statsFrom : addDays(today, -6);
     toKey = isValidDayKey(state.ui.statsTo) ? state.ui.statsTo : today;
@@ -44,7 +48,7 @@ export function statsRange(state) {
     prevToKey,
     length,
     mode,
-    label: mode === '7' ? '7 дней' : mode === '30' ? '30 дней' : mode === '90' ? '90 дней' : 'Выбранный период'
+    label: mode === '7' ? '7 дней' : mode === '30' ? '30 дней' : mode === '90' ? '90 дней' : mode === 'year' ? 'Год' : 'Выбранный период'
   };
 }
 

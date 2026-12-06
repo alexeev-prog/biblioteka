@@ -27,6 +27,23 @@ function addToCategory(map, category, ms) {
   }
 }
 
+function addToProject(map, entry, project, ms) {
+  if (!project) return;
+  const current = map.get(project.id);
+  if (current) {
+    current.ms += ms;
+    current.count += 1;
+  } else {
+    map.set(project.id, {
+      id: project.id,
+      name: project.name,
+      color: project.color || 'slate',
+      ms,
+      count: 1
+    });
+  }
+}
+
 function splitEntryDays(entry, now) {
   const out = [];
   const end = Math.min(Number(entry.end) || now, now);
@@ -65,14 +82,18 @@ function addToHours(entry, fromMs, toMs, byHour, byWeekdayHour) {
 export function computeSummary(entries, options = {}) {
   const {
     categories = [],
+    projects = [],
     now = Date.now(),
     fromMs = 0,
     toMs = now
   } = options;
   const catMap = categoryMap(categories);
+  const projectMap = new Map();
+  for (const project of projects || []) projectMap.set(project.id, project);
   const list = Array.isArray(entries) ? entries : [];
   const byCategory = new Map();
   const byApp = new Map();
+  const byProject = new Map();
   const byDay = new Map();
   const byHour = Array.from({ length: 24 }, () => 0);
   const byWeekdayHour = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
@@ -82,6 +103,7 @@ export function computeSummary(entries, options = {}) {
   let workMs = 0;
   let neutralMs = 0;
   let distractionMs = 0;
+  let projectMs = 0;
   let firstStart = Infinity;
   let lastEnd = -Infinity;
   let longestEntry = null;
@@ -97,11 +119,14 @@ export function computeSummary(entries, options = {}) {
       color: 'slate',
       kind: 'neutral'
     };
+    const project = projectMap.get(entry.projectId) || null;
     clippedEntries.push({ ...entry, start: clipped.start, end: clipped.end, _ms: ms, _category: category });
     totalMs += ms;
     if (category.kind === 'distraction') distractionMs += ms;
     else if (category.kind === 'neutral') neutralMs += ms;
     else workMs += ms;
+    if (project) projectMs += ms;
+    addToProject(byProject, entry, project, ms);
     firstStart = Math.min(firstStart, clipped.start);
     lastEnd = Math.max(lastEnd, clipped.end);
     if (ms > longestEntryMs) {
@@ -136,6 +161,7 @@ export function computeSummary(entries, options = {}) {
 
   const categoriesList = [...byCategory.values()].sort((a, b) => b.ms - a.ms);
   const apps = [...byApp.values()].sort((a, b) => b.ms - a.ms);
+  const projectsList = [...byProject.values()].sort((a, b) => b.ms - a.ms);
   const startKey = toDayKey(fromMs);
   const endKey = toDayKey(Math.max(fromMs, toMs - 1));
   const dayList = [];
@@ -200,12 +226,14 @@ export function computeSummary(entries, options = {}) {
     workMs,
     neutralMs,
     distractionMs,
+    projectMs,
     count: clippedEntries.length,
     switches: Math.max(0, clippedEntries.length - 1),
     firstStart: Number.isFinite(firstStart) ? firstStart : null,
     lastEnd: Number.isFinite(lastEnd) ? lastEnd : null,
     byCategory: categoriesList,
     byApp: apps,
+    byProject: projectsList,
     byDay: dayList,
     byHour,
     byWeekdayHour,
@@ -345,9 +373,11 @@ export function mergeSummaries(summaries) {
     workMs: 0,
     neutralMs: 0,
     distractionMs: 0,
+    projectMs: 0,
     count: 0,
     switches: 0,
     byCategory: new Map(),
+    byProject: new Map(),
     byDay: new Map(),
     byHour: Array.from({ length: 24 }, () => 0),
     distractions: { count: 0, ms: 0, items: [] },
@@ -358,6 +388,7 @@ export function mergeSummaries(summaries) {
     result.workMs += summary.workMs;
     result.neutralMs += summary.neutralMs;
     result.distractionMs += summary.distractionMs;
+    result.projectMs += summary.projectMs || 0;
     result.count += summary.count;
     result.switches += summary.switches;
     for (const item of summary.byCategory) {
@@ -367,6 +398,15 @@ export function mergeSummaries(summaries) {
         current.count += item.count;
       } else {
         result.byCategory.set(item.id, { ...item });
+      }
+    }
+    for (const item of summary.byProject || []) {
+      const current = result.byProject.get(item.id);
+      if (current) {
+        current.ms += item.ms;
+        current.count += item.count;
+      } else {
+        result.byProject.set(item.id, { ...item });
       }
     }
     for (const day of summary.byDay) {
@@ -385,6 +425,7 @@ export function mergeSummaries(summaries) {
     if (summary.focus.ms > result.focus.ms) result.focus = summary.focus;
   }
   result.byCategory = [...result.byCategory.values()].sort((a, b) => b.ms - a.ms);
+  result.byProject = [...result.byProject.values()].sort((a, b) => b.ms - a.ms);
   result.byDay = [...result.byDay.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
   return result;
 }

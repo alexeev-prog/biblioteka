@@ -3,4 +3,5 @@ dist/
 out/
 *.log
 .smoke/
+.multitool/
 .DS_Store

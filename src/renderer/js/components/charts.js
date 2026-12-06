@@ -116,3 +116,77 @@ export function weeklyStack(days, options = {}) {
 export function timeAxisLabel(ms) {
   return formatTime(ms);
 }
+
+export function yearHeatmap(days, options = {}) {
+  const list = (days || []).filter((day) => day && typeof day === 'object');
+  const byKey = new Map(list.map((day) => [day.key, day]));
+  const year = Number(options.year) || new Date().getFullYear();
+  const monthLabels = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+  const start = new Date(Date.UTC(year, 0, 1));
+  const startDow = start.getUTCDay();
+  const cells = [];
+  const weeks = [];
+  const dayCursor = new Date(start);
+  const end = new Date(Date.UTC(year + 1, 0, 1));
+  dayCursor.setUTCDate(dayCursor.getUTCDate() - startDow);
+  let week = [];
+  let firstWeekWithData = Infinity;
+  let lastWeekWithData = -Infinity;
+  let total = 0;
+  const counts = [];
+  while (dayCursor < end) {
+    const key = `${dayCursor.getUTCFullYear()}-${String(dayCursor.getUTCMonth() + 1).padStart(2, '0')}-${String(dayCursor.getUTCDate()).padStart(2, '0')}`;
+    const day = byKey.get(key);
+    const ms = day?.totalMs || 0;
+    total += ms;
+    counts.push(ms);
+    if (ms > 0) {
+      const weekIndex = Math.floor((dayCursor.getTime() - start.getTime()) / (7 * 24 * 3600_000));
+      if (weekIndex < firstWeekWithData) firstWeekWithData = weekIndex;
+      if (weekIndex > lastWeekWithData) lastWeekWithData = weekIndex;
+    }
+    week.push({ key, ms });
+    if (week.length === 7) {
+      weeks.push(week);
+      week = [];
+    }
+    dayCursor.setUTCDate(dayCursor.getUTCDate() + 1);
+  }
+  if (week.length) weeks.push(week);
+  const max = Math.max(1, ...counts);
+  const levelFor = (ms) => (ms <= 0 ? 0 : Math.min(4, 1 + Math.ceil((ms / max) * 3)));
+  const renderWeek = (weekItems, weekIndex) => `<div class="heat-week">${weekItems.map((item) => `
+    <span class="heat-cell level-${levelFor(item.ms)}" title="${esc(formatDayLong(item.key))}: ${item.ms ? formatDuration(item.ms) : 'нет записей'}"></span>`).join('')}</div>`.trim();
+  const rendered = weeks.map((weekItems, weekIndex) => {
+    if (weekIndex < firstWeekWithData - 1 || weekIndex > lastWeekWithData + 1) return '';
+    return renderWeek(weekItems, weekIndex);
+  }).join('');
+  const monthMarks = [];
+  let currentMonth = -1;
+  weeks.forEach((weekItems, weekIndex) => {
+    const first = weekItems[0];
+    if (!first) return;
+    const month = Number(first.key.slice(5, 7)) - 1;
+    if (month !== currentMonth && weekIndex >= firstWeekWithData - 1 && weekIndex <= lastWeekWithData + 1) {
+      currentMonth = month;
+      monthMarks.push(`<span class="heat-month" style="left:${weekIndex * 13}px">${monthLabels[month]}</span>`);
+    }
+  });
+  const activeDays = counts.filter((value) => value > 0).length;
+  return `<div class="year-heatmap ${options.className || ''}">
+    <div class="year-heatmap__months">${monthMarks.join('')}</div>
+    <div class="year-heatmap__grid">${rendered}</div>
+    <div class="year-heatmap__footer">
+      <span>${activeDays} ${formatCount(activeDays, 'активный день', 'активных дня', 'активных дней')} · ${formatDuration(total)}</span>
+      <span class="pulse-legend"><span>меньше</span><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i><span>больше</span></span>
+    </div>
+  </div>`;
+}
+
+function formatCount(value, one, few, many) {
+  const mod10 = value % 10;
+  const mod100 = value % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}

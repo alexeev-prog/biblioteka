@@ -11,6 +11,11 @@ files:
   - LICENSE
 asar: true
 npmRebuild: false
+publish:
+  provider: github
+  owner: alexeev-prog
+  repo: biblioteka
+  releaseType: release
 linux:
   target:
     - AppImage
@@ -27,7 +32,7 @@ linux:
       GenericName: Дневник работы
       Comment: Лента дня, статистика и расписание
       Categories: Utility;Office;
-      Keywords: time;tracker;journal;stats;статистика;расписание;
+      Keywords: time;tracker;journal;stats;статистика;расписание;projects;проекты;
       StartupWMClass: Biblioteka
 win:
   target: nsis
@@ -36,6 +41,7 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+  differentialPackage: true
 mac:
   target: dmg
   category: public.app-category.productivity

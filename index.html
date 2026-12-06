@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteka — Local work journal for Linux, macOS and Windows</title>
+<meta name="description" content="Biblioteka is a private, offline-first work journal. It builds a timeline of your day from active windows, tracks focus, projects and schedule, and exports local reports. No account, no cloud, no telemetry.">
+<meta property="og:title" content="Biblioteka — Local work journal">
+<meta property="og:description" content="Automatic time tracking, daily timeline, projects, focus and local reports.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://github.com/alexeev-prog/biblioteka">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="assets/icons/128x128.png">
+<style>
+:root {
+  --bg: #111111;
+  --card: #191919;
+  --card-2: #202020;
+  --card-3: #242424;
+  --ink: #f2f2f2;
+  --muted: #9a9a9a;
+  --line: #2a2a2a;
+  --line-2: #3a3a3a;
+  --accent: #4ade80;
+  --accent-dim: #22c55e;
+  --accent-soft: rgba(74, 222, 128, 0.12);
+  --accent-glow: rgba(74, 222, 128, 0.35);
+  --radius: 16px;
+  --radius-lg: 22px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 44px -20px rgba(0, 0, 0, 0.8);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "Cantarell", "Noto Sans", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+::selection { background: var(--accent-soft); }
+img { max-width: 100%; }
+
+/* ---------- Navigation ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 60;
+  backdrop-filter: blur(16px) saturate(1.2);
+  background: rgba(17, 17, 17, 0.78);
+  border-bottom: 1px solid var(--line);
+}
+.nav__inner {
+  max-width: 1120px; margin: 0 auto; padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 11px;
+  font-weight: 700; letter-spacing: -0.02em; font-size: 17px; color: var(--ink);
+  position: relative;
+}
+.brand:hover { text-decoration: none; }
+.brand__logo {
+  width: 34px; height: 34px; border-radius: 9px;
+  display: grid; place-items: center; overflow: hidden;
+  background: linear-gradient(135deg, #1c1c1c, #232323);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 4px 14px -6px rgba(0,0,0,.6);
+  animation: logo-bob 3.2s var(--ease) infinite;
+  transition: transform .4s var(--ease-spring), box-shadow .4s var(--ease);
+}
+.brand__logo:hover { transform: scale(1.1) rotate(-6deg); box-shadow: 0 6px 22px -6px var(--accent-glow); }
+.brand__logo img { width: 22px; height: 22px; }
+@keyframes logo-bob {
+  0%, 86%, 100% { transform: translateY(0) rotate(0); }
+  8% { transform: translateY(-4px) rotate(-4deg); }
+  14% { transform: translateY(0) rotate(2deg); }
+  20% { transform: translateY(-2px) rotate(-2deg); }
+  26% { transform: translateY(0) rotate(0); }
+  92% { transform: scale(1.04); }
+}
+.brand small { color: var(--muted); font-weight: 500; font-size: 12px; }
+.brand__say {
+  position: absolute; left: 0; top: calc(100% + 8px); z-index: 70;
+  min-width: 220px; max-width: 320px;
+  background: var(--card-2); border: 1px solid var(--line-2); border-radius: 14px;
+  padding: 10px 14px; font-size: 13.5px; color: var(--ink); line-height: 1.45;
+  box-shadow: var(--shadow);
+  opacity: 0; transform: translateY(-6px) scale(.97);
+  pointer-events: none;
+  transition: opacity .35s var(--ease), transform .35s var(--ease-spring);
+}
+.brand__say::before {
+  content: ""; position: absolute; top: -7px; left: 24px;
+  border: 7px solid transparent; border-bottom-color: var(--line-2);
+}
+.brand__say.is-visible { opacity: 1; transform: translateY(0) scale(1); }
+.nav__links { display: flex; align-items: center; gap: 20px; font-size: 14px; }
+.nav__links a { color: var(--muted); position: relative; transition: color .3s var(--ease); }
+.nav__links a::after {
+  content: ""; position: absolute; left: 0; bottom: -4px; width: 0; height: 2px;
+  background: var(--accent); border-radius: 2px;
+  transition: width .35s var(--ease);
+}
+.nav__links a:hover { color: var(--ink); text-decoration: none; }
+.nav__links a:hover::after { width: 100%; }
+.nav__links .nav__cta { color: var(--accent); font-weight: 600; }
+.nav__links .nav__cta::after { display: none; }
+@media (max-width: 820px) { .nav__links { display: none; } }
+
+/* ---------- Hero ---------- */
+.hero { padding: 96px 0 40px; text-align: center; position: relative; }
+.hero__badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent);
+  font-size: 12.5px; font-weight: 600;
+  margin-bottom: 22px;
+  animation: badge-pulse 4s var(--ease) infinite;
+}
+@keyframes badge-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.06); }
+}
+.hero h1 {
+  font-size: clamp(38px, 6.5vw, 68px);
+  line-height: 1.04; letter-spacing: -0.045em;
+  margin: 0 0 18px;
+  animation: hero-in .9s var(--ease) both;
+}
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero p.lead {
+  font-size: clamp(16px, 2.2vw, 20px);
+  color: var(--muted); max-width: 680px; margin: 0 auto 34px;
+  animation: hero-in .9s var(--ease) .12s both;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 22px; border-radius: 12px;
+  font-size: 15px; font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer; user-select: none;
+  transition: transform .4s var(--ease-spring), box-shadow .4s var(--ease), background .3s var(--ease), border-color .3s var(--ease);
+  will-change: transform;
+}
+.btn:hover { text-decoration: none; transform: translateY(-3px) scale(1.02); }
+.btn:active { transform: translateY(0) scale(.97); transition-duration: .1s; }
+.btn--primary { background: var(--accent); color: #0b0b0b; box-shadow: 0 10px 30px -12px rgba(74, 222, 128, 0.6); }
+.btn--primary:hover { box-shadow: 0 18px 44px -12px rgba(74, 222, 128, 0.85); }
+.btn--ghost { background: var(--card); border-color: var(--line); color: var(--ink); }
+.btn--ghost:hover { box-shadow: var(--shadow); border-color: var(--line-2); }
+.hero__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; animation: hero-in .9s var(--ease) .24s both; }
+.hero__note { margin-top: 18px; color: var(--muted); font-size: 13.5px; animation: hero-in .9s var(--ease) .3s both; }
+.hero__note .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: middle; animation: live-dot 2s ease-in-out infinite; }
+@keyframes live-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.7); } }
+
+/* ---------- Companion mascot (follows scroll + cursor, talks on click) ---------- */
+.mascot-pet {
+  position: fixed; left: 0; top: 0; z-index: 42;
+  width: 108px; height: 103px;
+  pointer-events: auto;
+  cursor: grab;
+  filter: drop-shadow(0 16px 26px rgba(0,0,0,.5));
+  transition: opacity .5s var(--ease);
+  will-change: transform;
+}
+.mascot-pet:active { cursor: grabbing; }
+.mascot-pet__inner {
+  display: block; width: 100%; height: 100%;
+  animation: pet-swim 5.4s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.mascot-pet svg { width: 100%; height: 100%; display: block; }
+@keyframes pet-swim {
+  0%, 100% { transform: translateY(0) rotate(-2.5deg) scale(1); }
+  25% { transform: translateY(-8px) rotate(2deg) scale(1.01); }
+  50% { transform: translateY(-3px) rotate(-1.5deg) scale(.99); }
+  75% { transform: translateY(-10px) rotate(2.5deg) scale(1.02); }
+}
+.mascot-pet.is-hopping .mascot-pet__inner {
+  animation: pet-hop 0.7s var(--ease-spring);
+}
+@keyframes pet-hop {
+  0% { transform: translateY(0) scale(1,1); }
+  30% { transform: translateY(-34px) scale(1.05,.92); }
+  55% { transform: translateY(-8px) scale(.96,1.06); }
+  75% { transform: translateY(-20px) scale(1.03,.95); }
+  100% { transform: translateY(0) scale(1,1); }
+}
+.pet-eyes { animation: pet-blink 5.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pet-blink { 0%, 91%, 100% { transform: scaleY(1); } 94%, 96% { transform: scaleY(.08); } }
+.pet-leaf { animation: pet-leaf 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 40% 60%; }
+@keyframes pet-leaf { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
+.pet-spark { animation: pet-spark 3.2s ease-in-out infinite; transform-box: fill-box; }
+@keyframes pet-spark { 0%, 68%, 100% { opacity: .25; transform: scale(.8); } 80%, 92% { opacity: 1; transform: scale(1.2); } }
+.mascot-pet__say {
+  position: absolute; right: calc(100% - 6px); top: -6px;
+  min-width: 210px; max-width: 300px;
+  background: var(--card-2); border: 1px solid var(--line-2); border-radius: 16px;
+  padding: 11px 15px; font-size: 13.5px; color: var(--ink); line-height: 1.45;
+  box-shadow: 0 16px 40px -16px rgba(0,0,0,.8);
+  opacity: 0; transform: translateX(10px) scale(.95);
+  pointer-events: none;
+  transition: opacity .4s var(--ease), transform .4s var(--ease-spring);
+}
+.mascot-pet__say::after {
+  content: ""; position: absolute; right: -8px; top: 22px;
+  border: 8px solid transparent; border-left-color: var(--card-2);
+}
+.mascot-pet__say.is-visible { opacity: 1; transform: translateX(0) scale(1); }
+@media (max-width: 960px) { .mascot-pet { width: 88px; height: 84px; } }
+@media (max-width: 640px) { .mascot-pet { display: none; } }
+
+/* ---------- Reveal on scroll ---------- */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.reveal.in { opacity: 1; transform: translateY(0); }
+
+/* ---------- Sections ---------- */
+section { padding: 88px 0; }
+.section-label { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 12px; }
+h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; margin: 0 0 14px; }
+.section-sub { color: var(--muted); font-size: 17px; max-width: 660px; margin: 0 0 44px; }
+.center { text-align: center; }
+.center .section-sub { margin-left: auto; margin-right: auto; }
+
+/* ---------- Screenshot grid ---------- */
+.shots { margin: 0 auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+.shot {
+  border-radius: var(--radius-lg); border: 1px solid var(--line);
+  background: var(--card); box-shadow: var(--shadow); overflow: hidden;
+  cursor: zoom-in;
+  transition: transform .5s var(--ease-spring), border-color .4s var(--ease), box-shadow .5s var(--ease);
+}
+.shot:hover { transform: translateY(-6px) scale(1.01); border-color: var(--line-2); box-shadow: 0 30px 70px -28px rgba(0,0,0,.95), 0 0 0 1px rgba(74,222,128,.15); }
+.shot__media { position: relative; overflow: hidden; }
+.shot__media img { display: block; width: 100%; height: auto; transition: transform .8s var(--ease); }
+.shot:hover .shot__media img { transform: scale(1.04); }
+.shot__zoom {
+  position: absolute; right: 14px; bottom: 14px;
+  width: 38px; height: 38px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: rgba(17,17,17,.82); color: var(--ink);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(6px);
+  opacity: 0; transform: translateY(8px) scale(.85);
+  transition: opacity .4s var(--ease), transform .4s var(--ease-spring);
+  pointer-events: none;
+}
+.shot:hover .shot__zoom { opacity: 1; transform: translateY(0) scale(1); }
+.shot__cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--line); }
+.shot__cap b { color: var(--ink); font-weight: 600; font-size: 15px; }
+.shot__cap .cap-desc { text-align: right; font-size: 12.5px; }
+.shot--wide { grid-column: 1 / -1; }
+
+/* ---------- Lightbox for screenshots ---------- */
+.lightbox {
+  position: fixed; inset: 0; z-index: 90;
+  display: grid; place-items: center;
+  background: rgba(8, 8, 8, 0.88);
+  backdrop-filter: blur(10px);
+  opacity: 0; pointer-events: none;
+  transition: opacity .45s var(--ease);
+}
+.lightbox.is-open { opacity: 1; pointer-events: auto; }
+.lightbox__box {
+  width: min(1280px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  background: var(--card); border: 1px solid var(--line-2); border-radius: 20px;
+  box-shadow: 0 40px 120px -30px rgba(0,0,0,.9);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  transform: translateY(30px) scale(.96);
+  transition: transform .5s var(--ease-spring);
+}
+.lightbox.is-open .lightbox__box { transform: translateY(0) scale(1); }
+.lightbox__img { flex: 1 1 auto; overflow: auto; display: grid; place-items: start center; background: #0c0c0c; }
+.lightbox__img img { display: block; max-width: 100%; height: auto; }
+.lightbox__foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px; border-top: 1px solid var(--line); }
+.lightbox__foot b { font-size: 17px; }
+.lightbox__foot p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.lightbox__close {
+  flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--card-2); color: var(--ink); border: 1px solid var(--line-2);
+  cursor: pointer; font-size: 22px; line-height: 1;
+  transition: transform .3s var(--ease-spring), background .3s var(--ease), border-color .3s var(--ease);
+}
+.lightbox__close:hover { transform: rotate(90deg) scale(1.08); background: var(--card-3); border-color: var(--accent-dim); }
+
+/* ---------- Expandable feature cards ---------- */
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.feature {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; position: relative;
+  transition: border-color .45s var(--ease), box-shadow .45s var(--ease), background .45s var(--ease), transform .45s var(--ease-spring);
+}
+.feature::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0; transition: opacity .45s var(--ease);
+}
+.feature:hover { border-color: var(--line-2); transform: translateY(-3px); }
+.feature:hover::before { opacity: .7; }
+.feature.is-open { border-color: var(--accent-dim); box-shadow: 0 18px 44px -22px rgba(74,222,128,.35); background: var(--card-2); }
+.feature__head {
+  width: 100%; display: flex; align-items: center; gap: 14px;
+  padding: 19px 20px; background: none; border: 0; color: var(--ink);
+  font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.feature__ico {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 11px;
+  display: grid; place-items: center; background: var(--accent-soft); color: var(--accent);
+  transition: transform .5s var(--ease-spring), background .4s var(--ease);
+}
+.feature:hover .feature__ico { background: rgba(74,222,128,.2); }
+.feature.is-open .feature__ico { transform: scale(1.12) rotate(-6deg); }
+.feature__title { flex: 1; font-size: 16px; letter-spacing: -0.01em; }
+.feature__chevron { flex: 0 0 auto; color: var(--muted); transition: transform .5s var(--ease-spring), color .3s var(--ease); }
+.feature.is-open .feature__chevron { transform: rotate(180deg); color: var(--accent); }
+.feature__body { max-height: 0; overflow: hidden; transition: max-height .6s var(--ease); }
+.feature__inner { padding: 0 20px 20px; color: var(--muted); font-size: 14.5px; }
+.feature__inner p { margin: 0 0 10px; }
+.feature__inner ul { margin: 0; padding-left: 18px; }
+.feature__inner li { margin: 5px 0; }
+.feature__inner li b { color: var(--ink); font-weight: 600; }
+
+/* ---------- Accordion ---------- */
+.accordion { display: flex; flex-direction: column; gap: 13px; }
+.acc { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; transition: border-color .45s var(--ease), box-shadow .45s var(--ease); }
+.acc:hover { border-color: var(--line-2); }
+.acc.is-open { border-color: var(--accent-dim); box-shadow: 0 14px 36px -24px rgba(74,222,128,.3); }
+.acc__head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 19px 22px; background: none; border: 0; color: var(--ink); font: inherit; font-weight: 600; font-size: 16px; text-align: left; cursor: pointer; }
+.acc__head .plus { color: var(--muted); font-size: 20px; line-height: 1; transition: transform .5s var(--ease-spring), color .3s var(--ease); }
+.acc.is-open .acc__head .plus { transform: rotate(45deg); color: var(--accent); }
+.acc__body { max-height: 0; overflow: hidden; transition: max-height .6s var(--ease); }
+.acc__inner { padding: 0 22px 22px; color: var(--muted); font-size: 14.5px; }
+.acc__inner p { margin: 0 0 10px; }
+.acc__inner ul { margin: 8px 0; padding-left: 18px; }
+.acc__inner li { margin: 5px 0; }
+.acc__inner code { background: var(--card-3); padding: 1px 6px; border-radius: 6px; font-size: 13px; color: #d7d7d7; }
+.acc__inner b { color: var(--ink); }
+
+/* ---------- Data table ---------- */
+.kv { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kv th, .kv td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.kv th { color: var(--muted); font-weight: 600; }
+.kv td { color: var(--ink); }
+.kv tr:last-child td, .kv tr:last-child th { border-bottom: 0; }
+.kv code { background: var(--card-3); padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
+
+/* ---------- Downloads ---------- */
+.downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.down-card {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 24px; border-radius: var(--radius);
+  background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
+  transition: transform .5s var(--ease-spring), border-color .45s var(--ease), opacity .4s var(--ease), box-shadow .45s var(--ease);
+}
+.down-card--active { cursor: pointer; color: var(--ink); position: relative; overflow: hidden; }
+.down-card--active::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  opacity: 0; transition: opacity .45s var(--ease);
+}
+.down-card--active:hover { transform: translateY(-6px); border-color: var(--accent-dim); text-decoration: none; box-shadow: 0 26px 60px -28px rgba(74,222,128,.4); }
+.down-card--active:hover::before { opacity: 1; }
+.down-card--soon { opacity: .7; }
+.down-card--soon:hover { opacity: .85; }
+.down-card--soon .btn { cursor: not-allowed; opacity: .55; }
+.down-os { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; font-weight: 700; }
+.down-name { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+.down-desc { color: var(--muted); font-size: 13.5px; flex: 1; }
+.down-btn { width: 100%; }
+.down-badge { font-size: 12px; color: var(--muted); }
+.down-badge--wip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--card-2); border: 1px dashed var(--line); padding: 7px 12px; border-radius: 999px; }
+.ver-note { margin-top: 22px; text-align: center; color: var(--muted); font-size: 13px; }
+.ver-note code { color: var(--accent); }
+
+.notes { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 14px; margin-top: 30px; justify-content: center; }
+.notes span::before { content: "✓"; color: var(--accent); margin-right: 6px; font-weight: 700; }
+
+/* ---------- Privacy cards ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); transition: transform .45s var(--ease-spring), border-color .4s var(--ease); }
+.card:hover { transform: translateY(-4px); border-color: var(--line-2); }
+.card h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -0.02em; }
+.card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--muted); font-size: 13.5px; }
+.footer__inner { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; }
+
+@media (max-width: 960px) {
+  .downloads { grid-template-columns: repeat(2, 1fr); }
+  .shots { grid-template-columns: 1fr; }
+  .shot--wide { grid-column: auto; }
+}
+@media (max-width: 640px) {
+  .hero { padding: 64px 0 32px; }
+  section { padding: 56px 0; }
+  .downloads { grid-template-columns: 1fr; }
+  .wrap { padding: 0 16px; }
+  .features { grid-template-columns: 1fr; }
+  .footer__inner { flex-direction: column; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; }
+  .mascot-pet { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- Companion mascot: follows scroll + cursor, talks on click -->
+<div class="mascot-pet" id="mascotPet" role="button" tabindex="0" aria-label="Biblioteka mascot — click to hear a tip">
+  <div class="mascot-pet__say" id="petSay"></div>
+  <span class="mascot-pet__inner">
+    <svg viewBox="0 0 220 210" fill="none" role="presentation">
+      <ellipse cx="112" cy="196" rx="52" ry="8" fill="#ffffff" opacity=".10"/>
+      <g class="pet-cloud">
+        <path d="M58 140c-16-10-18-32-2-41-4-16 10-30 26-26 6-17 30-21 42-7 16-12 36-2 38 16 18 2 28 20 18 36 14 12 8 32-8 36-2 16-22 24-36 14-10 14-32 16-42 3-16 9-33-1-32-17-3-4-5-9-4-14Z" fill="#ffffff" stroke="#d8d8d8" stroke-width="4" stroke-linejoin="round"/>
+        <g class="pet-eyes">
+          <ellipse cx="88" cy="112" rx="12" ry="13" fill="#111111"/>
+          <ellipse cx="122" cy="110" rx="11" ry="12" fill="#111111"/>
+          <circle cx="92" cy="108" r="3.4" fill="#ffffff"/>
+          <circle cx="126" cy="106" r="3" fill="#ffffff"/>
+        </g>
+        <path d="M96 141c5 5 13 6 19 3" stroke="#c9c9c9" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="70" cy="132" r="5" fill="#f2b2bd" opacity=".35"/>
+        <circle cx="142" cy="130" r="4.5" fill="#f2b2bd" opacity=".35"/>
+      </g>
+      <g class="pet-leaf">
+        <path d="M43 101c-7-23 5-48 28-58 24-11 52-3 64 16 7-10 22-12 31-4 10 8 8 19-3 24-13 6-28 7-40 4-1-13-11-23-25-23-18 0-31 13-33 31-1 7-2 12-4 16Z" fill="#4ade80" stroke="#2e9c58" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M70 94c3 5 7 8 12 10" stroke="#2e9c58" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+      </g>
+      <g class="pet-spark">
+        <path d="M176 54v7M172.5 57.5h7" stroke="#eaeaea" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="188" cy="48" r="2.2" fill="#eaeaea" opacity=".8"/>
+      </g>
+    </svg>
+  </span>
+</div>
+
+<nav class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="#" id="brandLink">
+      <span class="brand__logo"><img src="assets/icons/128x128.png" alt="" width="22" height="22"></span>
+      Biblioteka <small>v<span data-version data-fallback="latest">latest</span></small>
+      <span class="brand__say" id="brandSay"></span>
+    </a>
+    <div class="nav__links">
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#details">Details</a>
+      <a href="#download">Download</a>
+      <a class="nav__cta" href="https://github.com/alexeev-prog/biblioteka" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="hero__badge">Offline-first · No account · No telemetry</span>
+    <h1>Your workday,<br>turned into a journal</h1>
+    <p class="lead">Biblioteka watches the windows you work in and quietly builds an honest timeline of your day — categories, projects, focus and distractions. Everything stays on your computer.</p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="#download">Download for Linux</a>
+      <a class="btn btn--ghost" href="https://github.com/alexeev-prog/biblioteka" target="_blank" rel="noopener">View on GitHub</a>
+    </div>
+    <div class="hero__note">
+      <span class="dot"></span>Latest release · v<span data-version data-fallback="latest">latest</span>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="section-label">Everything it can do</div>
+      <h2>All the features, one calm tool</h2>
+      <p class="section-sub">Tap any card to expand the details. The whole app is local, keyboard-friendly and built to stay out of your way.</p>
+    </div>
+    <div class="features" id="featureGrid">
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></span>
+          <span class="feature__title">Automatic timeline</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <p>Your active windows become a color-coded timeline of the day.</p>
+          <ul>
+            <li>Blocks carry the <b>app, category and activity type</b> (code, meeting, mail, reading, video, chat…).</li>
+            <li>Short blocks stay readable; hover shows the full description.</li>
+            <li>Switching app or category closes the current block and opens a new one.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg></span>
+          <span class="feature__title">Timeline modes</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li><b>Zoom</b> 64–128 px per hour with <code>−</code> / <code>+</code> buttons.</li>
+            <li>A <b>dense list view</b> for busy days.</li>
+            <li>Jump between periods with <code>←</code> / <code>→</code>, back to today with <code>T</code>.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12 19 5"/></svg></span>
+          <span class="feature__title">Activity intelligence</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <p>Hundreds of known apps and sites get a readable name, category and activity type automatically.</p>
+          <ul>
+            <li>Fixing a category once is <b>remembered locally</b> and applied to similar windows.</li>
+            <li>Covers browsers, editors, chat, meetings, media and more.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg></span>
+          <span class="feature__title">Custom rules &amp; regex</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <p>Decide which windows belong to which category.</p>
+          <ul>
+            <li><b>Patterns:</b> words, regular expressions or window classes.</li>
+            <li><b>Scope:</b> anywhere, title only, app only or <b>window class only</b> (e.g. <code>code</code>, <code>firefox</code>, <code>org.gnome.Nautilus</code>).</li>
+            <li><b>Eyedropper:</b> grab the current active window and instantly see what matches.</li>
+            <li>Toggle rules on/off and test them with a live sample.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10"/></svg></span>
+          <span class="feature__title">Projects &amp; goals</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li>Link entries to <b>projects</b> with colored cards.</li>
+            <li>Set <b>daily and weekly goals</b>, watch progress and deadlines.</li>
+            <li>Time is grouped per project in stats and reports.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 2v4M16 2v4M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/></svg></span>
+          <span class="feature__title">Plan vs. fact</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <p>Block your week in the <b>Plan</b> tab, then see how your recorded time actually overlapped with the plan.</p>
+          <ul>
+            <li>Drag your intentions into time blocks.</li>
+            <li>Compare planned vs. real focus at a glance.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></span>
+          <span class="feature__title">Statistics &amp; year heatmap</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li>Views for <b>7 / 30 / 90 days</b>, a custom range and a <b>full year</b> with a year heatmap.</li>
+            <li>Breakdowns by <b>category, day, hour, app and project</b>.</li>
+            <li>Focus and distraction metrics.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <span class="feature__title">Insights</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li>Weekly pulse — a <b>7×24 heatmap</b> of your activity.</li>
+            <li>Your rhythm, active-day <b>streaks</b> and the main theme.</li>
+            <li>Small experiments to try next week.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+          <span class="feature__title">Schedule &amp; reminders</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li>Events with <b>daily / weekly / monthly</b> recurrence.</li>
+            <li>Local reminders and <b>.ics export</b> to any calendar.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 12V8M12 12l3 2"/></svg></span>
+          <span class="feature__title">Focus mode</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li><b>25 / 45 / 60 / 90-minute</b> timer or open-ended.</li>
+            <li>Switch counter to see how often you drifted.</li>
+            <li>Gentle nudges back into deep work.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2" fill="currentColor"/></svg></span>
+          <span class="feature__title">Journal</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li>Search and <b>filters by category / source / project / period</b>.</li>
+            <li>Edit and delete entries, with <b>undo</b>.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span>
+          <span class="feature__title">Reports &amp; export</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li><b>CSV, Markdown, HTML and PDF</b> reports.</li>
+            <li>Light <b>or dark</b> report theme.</li>
+            <li>JSON backups and <b>.ics</b> calendar export.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9l6 3"/><path d="M3 12a9 9 0 1 0 9-9"/></svg></span>
+          <span class="feature__title">Backups &amp; rotation</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li>Manual backup anytime.</li>
+            <li><b>Scheduled automatic backups</b> — daily / weekly / monthly.</li>
+            <li>Configurable <b>retention and rotation</b>.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a9 9 0 0 0-9 9c0 5 4 9 9 9s9-4 9-9"/><path d="M21 3v6h-6"/></svg></span>
+          <span class="feature__title">Auto-updates</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li>Optional checks against <b>GitHub Releases</b> on start.</li>
+            <li>Download and install with one click. <b>Never forced.</b></li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></span>
+          <span class="feature__title">Themes &amp; accents</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li><b>System, light and dark</b> themes.</li>
+            <li>Four accent colors with smooth transitions.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 3H3v18h18z"/><path d="M7 7h4M7 12h10M7 17h6"/></svg></span>
+          <span class="feature__title">UI scale</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li><b>80–160% zoom</b> applied to the whole interface.</li>
+            <li>Remembered across restarts.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4M7 13h7"/></svg></span>
+          <span class="feature__title">Fast actions</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <p><code>Ctrl+K</code> opens a command palette: new entry, task, focus, navigation, theme, pause recording and more.</p>
+          <ul>
+            <li>Searchable, with <b>↑ / ↓ / Enter / Esc</b>.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M12 12 3 7M12 12v10M12 12l9-5"/></svg></span>
+          <span class="feature__title">GNOME integration</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li><b>System theme sync</b>, autostart and an app menu entry.</li>
+            <li>Native notifications.</li>
+            <li>A <b>GNOME Shell extension</b> reads the active window on Wayland — local D-Bus only.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M2 9h20"/></svg></span>
+          <span class="feature__title">Background mode</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li><b>Tray</b> with quick actions.</li>
+            <li>A <b>global shortcut</b> (<code>Ctrl+Shift+B</code> by default).</li>
+            <li>Protection from accidentally losing the window.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
+          <span class="feature__title">SQLite storage</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li>Entries, projects, goals and time blocks in a local <code>biblioteka.db</code>.</li>
+            <li>Old JSON days <b>migrate automatically</b>. Backups include everything.</li>
+          </ul>
+        </div></div>
+      </article>
+
+      <article class="feature reveal">
+        <button class="feature__head" aria-expanded="false">
+          <span class="feature__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="5"/><path d="M8.5 13 7 22l5-3 5 3-1.5-9"/></svg></span>
+          <span class="feature__title">Onboarding &amp; mascot</span>
+          <span class="feature__chevron">▾</span>
+        </button>
+        <div class="feature__body"><div class="feature__inner">
+          <ul>
+            <li>Six-step onboarding: privacy, your day, distractions, recording, planning, shortcuts.</li>
+            <li>An animated cloud mascot that reacts to context and respects <code>prefers-reduced-motion</code>.</li>
+          </ul>
+        </div></div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section id="screenshots">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="section-label">Screenshots</div>
+      <h2>See it in action</h2>
+      <p class="section-sub">Built with a real demo dataset — click any screenshot to open it fullscreen with details.</p>
+    </div>
+    <div class="shots" id="shotGrid">
+      <figure class="shot reveal" data-shot="day" data-title="Day — Automatic timeline" data-desc="Active windows become color-coded blocks with apps, categories and activity types.">
+        <div class="shot__media"><img src="assets/shots/day.png" alt="Biblioteka day view — automatic timeline of the day" loading="lazy">
+          <span class="shot__zoom"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg></span>
+        </div>
+        <figcaption class="shot__cap"><b>Day</b><span class="cap-desc">Automatic timeline of active windows</span></figcaption>
+      </figure>
+      <figure class="shot reveal" data-shot="week" data-title="Week — Weekly pulse" data-desc="Weekly pulse and focus balance across the whole week.">
+        <div class="shot__media"><img src="assets/shots/week.png" alt="Biblioteka week view — pulse of the week" loading="lazy">
+          <span class="shot__zoom"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg></span>
+        </div>
+        <figcaption class="shot__cap"><b>Week</b><span class="cap-desc">Weekly pulse and focus balance</span></figcaption>
+      </figure>
+      <figure class="shot reveal" data-shot="stats" data-title="Stats — Year heatmap" data-desc="Categories, projects and a full-year heatmap of your activity.">
+        <div class="shot__media"><img src="assets/shots/stats.png" alt="Biblioteka statistics — categories, projects and year heatmap" loading="lazy">
+          <span class="shot__zoom"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg></span>
+        </div>
+        <figcaption class="shot__cap"><b>Stats</b><span class="cap-desc">Categories, projects &amp; year heatmap</span></figcaption>
+      </figure>
+      <figure class="shot reveal" data-shot="journal" data-title="Journal — Search &amp; filters" data-desc="Search and filter entries by category, source, project and period.">
+        <div class="shot__media"><img src="assets/shots/journal.png" alt="Biblioteka journal — filter entries by project and period" loading="lazy">
+          <span class="shot__zoom"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg></span>
+        </div>
+        <figcaption class="shot__cap"><b>Journal</b><span class="cap-desc">Search and filter by project &amp; period</span></figcaption>
+      </figure>
+      <figure class="shot shot--wide reveal" data-shot="plan" data-title="Plan — Project board" data-desc="Project board with goals and progress, plan vs. fact view.">
+        <div class="shot__media"><img src="assets/shots/plan.png" alt="Biblioteka plan — projects and goals board" loading="lazy">
+          <span class="shot__zoom"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg></span>
+        </div>
+        <figcaption class="shot__cap"><b>Plan</b><span class="cap-desc">Project board with goals and progress</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+  <div class="lightbox__box">
+    <div class="lightbox__img"><img id="lightboxImg" src="" alt=""></div>
+    <div class="lightbox__foot">
+      <div>
+        <b id="lightboxTitle"></b>
+        <p id="lightboxDesc"></p>
+      </div>
+      <button class="lightbox__close" id="lightboxClose" aria-label="Close">×</button>
+    </div>
+  </div>
+</div>
+
+<section id="details">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="section-label">Under the hood</div>
+      <h2>Details &amp; how it works</h2>
+      <p class="section-sub">Everything about recording, data, shortcuts and privacy — open a section to read more.</p>
+    </div>
+    <div class="accordion">
+
+      <div class="acc reveal">
+        <button class="acc__head">How recording works <span class="plus">+</span></button>
+        <div class="acc__body"><div class="acc__inner">
+          <p>Every <b>20 seconds</b> (configurable) Biblioteka checks input idle time and the active window. Active segments are merged; switching app or category closes the current block and starts a new one. After a few minutes of no input, recording pauses. A manual task suspends automatic recording so time is not counted twice.</p>
+          <table class="kv">
+            <tr><th>Environment</th><th>Method</th></tr>
+            <tr><td>GNOME Wayland</td><td><code>biblioteka@local</code> extension via local D-Bus, or AT-SPI</td></tr>
+            <tr><td>X11</td><td><code>xprop</code></td></tr>
+            <tr><td>Sway</td><td><code>swaymsg</code> IPC</td></tr>
+            <tr><td>Hyprland</td><td><code>hyprctl</code></td></tr>
+            <tr><td>KDE Wayland</td><td><code>kdotool</code></td></tr>
+            <tr><td>macOS</td><td>System Events (<code>osascript</code>, may need permission)</td></tr>
+            <tr><td>Windows</td><td>PowerShell + Win32 API: process name and active-window title</td></tr>
+          </table>
+          <p style="margin-top:12px">If no source is available, Biblioteka still records active time as “Working at the computer”, and you can add manual tasks. The current source and the reason it is unavailable are shown in Settings.</p>
+        </div></div>
+      </div>
+
+      <div class="acc reveal">
+        <button class="acc__head">Where your data lives <span class="plus">+</span></button>
+        <div class="acc__body"><div class="acc__inner">
+          <table class="kv">
+            <tr><th>Platform</th><th>Path</th></tr>
+            <tr><td>Linux</td><td><code>~/.config/biblioteka</code></td></tr>
+            <tr><td>Windows</td><td><code>%APPDATA%\biblioteka</code></td></tr>
+            <tr><td>macOS</td><td><code>~/Library/Application Support/biblioteka</code></td></tr>
+          </table>
+          <p style="margin-top:12px">Inside: <code>settings.json</code> (settings, categories, rules), <code>schedule.json</code>, <code>reminders-fired.json</code>, <code>biblioteka.db</code> (SQLite: entries, projects, goals, blocks), <code>backup/autobackup-*.json</code>, <code>days/YYYY-MM-DD.json</code> (legacy, migrated), <code>logs/main.log</code>. Files are written atomically; a corrupted file is quarantined as <code>*.corrupt-*</code> and the app keeps working.</p>
+        </div></div>
+      </div>
+
+      <div class="acc reveal">
+        <button class="acc__head">Keyboard shortcuts <span class="plus">+</span></button>
+        <div class="acc__body"><div class="acc__inner">
+          <table class="kv">
+            <tr><td>Quick actions</td><td><code>Ctrl+K</code></td></tr>
+            <tr><td>New entry</td><td><code>Ctrl+N</code></td></tr>
+            <tr><td>Settings</td><td><code>Ctrl+,</code></td></tr>
+            <tr><td>Day / week / stats</td><td><code>Ctrl+1</code> / <code>Ctrl+2</code> / <code>Ctrl+3</code></td></tr>
+            <tr><td>Schedule / journal</td><td><code>Ctrl+4</code> / <code>Ctrl+5</code></td></tr>
+            <tr><td>Insights / plan</td><td><code>Ctrl+6</code> / <code>Ctrl+7</code></td></tr>
+            <tr><td>Focus mode</td><td><code>Ctrl+Shift+F</code></td></tr>
+            <tr><td>Previous / next period</td><td><code>←</code> / <code>→</code></td></tr>
+            <tr><td>Today</td><td><code>T</code></td></tr>
+            <tr><td>Search in journal</td><td><code>Ctrl+F</code></td></tr>
+            <tr><td>UI scale</td><td><code>Ctrl +</code> / <code>Ctrl −</code> / <code>Ctrl 0</code></td></tr>
+          </table>
+        </div></div>
+      </div>
+
+      <div class="acc reveal">
+        <button class="acc__head">Privacy <span class="plus">+</span></button>
+        <div class="acc__body"><div class="acc__inner">
+          <ul>
+            <li>No accounts, no sync — the only optional network call is the update check against GitHub Releases.</li>
+            <li>Window titles can be switched off in settings (only app + time are kept).</li>
+            <li>Notifications and reminders are processed locally.</li>
+            <li>Reports and PDFs are generated locally by the embedded renderer.</li>
+            <li>MIT-licensed open source — read the code and verify every claim.</li>
+          </ul>
+        </div></div>
+      </div>
+
+      <div class="acc reveal">
+        <button class="acc__head">Limitations <span class="plus">+</span></button>
+        <div class="acc__body"><div class="acc__inner">
+          <ul>
+            <li>Active-window detection depends on the desktop environment; on GNOME Wayland without the extension the first title appears after a window switch.</li>
+            <li>Names and categories come from local rules; an unfamiliar window may stay in “Other” until you add a rule.</li>
+            <li>Focus mode mutes only Biblioteka’s own notifications, not other apps’.</li>
+            <li>One profile per user; files are not encrypted (your account permissions are the protection).</li>
+          </ul>
+        </div></div>
+      </div>
+
+      <div class="acc reveal">
+        <button class="acc__head">System requirements <span class="plus">+</span></button>
+        <div class="acc__body"><div class="acc__inner">
+          <ul>
+            <li><b>Linux</b>: AppImage or .deb, 64-bit. GNOME, KDE, Sway, Hyprland or X11.</li>
+            <li><b>Windows / macOS</b>: builds are in development.</li>
+            <li><b>From source</b>: Node.js 20+ and npm.</li>
+            <li>Built on Electron with vanilla ES modules and CSS variables — no heavy UI frameworks.</li>
+          </ul>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="section-label">Get it</div>
+      <h2>Download Biblioteka <span data-version data-fallback=""></span></h2>
+      <p class="section-sub">Native packages for Linux. Windows and macOS builds are in development — installers will appear on the Releases page.</p>
+    </div>
+    <div class="downloads">
+      <a class="down-card down-card--active reveal" data-dl="deb" href="https://github.com/alexeev-prog/biblioteka/releases/latest">
+        <div class="down-os">Linux · deb</div>
+        <div class="down-name">Debian / Ubuntu</div>
+        <div class="down-desc">Debian, Ubuntu, Mint and derivatives. Install with dpkg or apt.</div>
+        <span class="btn btn--primary down-btn">Download .deb</span>
+        <span class="down-badge">amd64 · 64-bit</span>
+      </a>
+      <a class="down-card down-card--active reveal" data-dl="appimage" href="https://github.com/alexeev-prog/biblioteka/releases/latest">
+        <div class="down-os">Linux · AppImage</div>
+        <div class="down-name">Any distro</div>
+        <div class="down-desc">Runs on any modern distribution — no installation required.</div>
+        <span class="btn btn--primary down-btn">Download AppImage</span>
+        <span class="down-badge">chmod +x, then run</span>
+      </a>
+      <div class="down-card down-card--soon reveal" aria-disabled="true">
+        <div class="down-os">Linux · rpm</div>
+        <div class="down-name">Fedora / RHEL</div>
+        <div class="down-desc">RPM package for Fedora, RHEL and derivatives.</div>
+        <span class="btn btn--ghost down-btn">In development</span>
+        <span class="down-badge"><span class="down-badge--wip">Soon</span></span>
+      </div>
+      <div class="down-card down-card--soon reveal" aria-disabled="true">
+        <div class="down-os">macOS · dmg</div>
+        <div class="down-name">Apple Silicon / Intel</div>
+        <div class="down-desc">macOS disk image, ready to install.</div>
+        <span class="btn btn--ghost down-btn">In development</span>
+        <span class="down-badge"><span class="down-badge--wip">Soon</span></span>
+      </div>
+      <div class="down-card down-card--soon reveal" aria-disabled="true">
+        <div class="down-os">Windows · exe</div>
+        <div class="down-name">Windows 10 / 11</div>
+        <div class="down-desc">NSIS installer for Windows.</div>
+        <span class="btn btn--ghost down-btn">In development</span>
+        <span class="down-badge"><span class="down-badge--wip">Soon</span></span>
+      </div>
+    </div>
+    <div class="ver-note" id="verNote">Links point to the latest release files on GitHub.</div>
+    <div class="notes">
+      <span>All downloads happen directly from GitHub Releases</span>
+      <span>Signature and hashes listed on the release page</span>
+      <span>Private, offline-first — no account required</span>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="section-label">Privacy</div>
+      <h2>Your data stays on your computer</h2>
+      <p class="section-sub">Biblioteka has no account, no cloud sync and no telemetry. The only network use is the optional update check against GitHub Releases.</p>
+    </div>
+    <div class="grid">
+      <div class="card reveal"><h3>Local storage</h3><p>Everything lives in a local SQLite database in your profile folder. Back it up, move it, delete it — your choice.</p></div>
+      <div class="card reveal"><h3>No tracking</h3><p>Window titles are read locally and never sent anywhere. You can disable saving window titles entirely.</p></div>
+      <div class="card reveal"><h3>Transparent</h3><p>MIT-licensed open source. You can read the code, build your own package and verify every claim on this page.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap footer__inner">
+    <span>© 2026 Biblioteka · MIT License · v<span data-version data-fallback="latest">latest</span></span>
+    <span><a href="https://github.com/alexeev-prog/biblioteka" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/alexeev-prog/biblioteka/releases" target="_blank" rel="noopener">Releases</a> · <a href="https://github.com/alexeev-prog/biblioteka/blob/main/README.md" target="_blank" rel="noopener">Documentation</a></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var REPO = 'alexeev-prog/biblioteka';
+  var LATEST_PAGE = 'https://github.com/' + REPO + '/releases/latest';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ================= Speech bubbles ================= */
+  var TIPS = [
+    { t: 'Hey! 👋 I record your day automatically — no manual tracking needed.', k: 'automatic' },
+    { t: 'Click any screenshot to see it fullscreen!', k: 'shots' },
+    { t: 'You can write rules with regex or match by window class.', k: 'rules' },
+    { t: 'Your data stays local. No cloud, no account, no telemetry.', k: 'privacy' },
+    { t: 'Press Ctrl+K in the app for quick actions.', k: 'hotkeys' },
+    { t: 'Scheduled backups rotate automatically — daily, weekly or monthly.', k: 'backups' },
+    { t: 'The year heatmap shows your whole year at a glance.', k: 'year' },
+    { t: 'Windows and macOS builds are coming soon!', k: 'soon' }
+  ];
+  function say(el, text) {
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('is-visible');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(function () { el.classList.remove('is-visible'); }, 4200);
+  }
+  function sayRandom(el) {
+    var tip = TIPS[Math.floor(Math.random() * TIPS.length)];
+    say(el, tip.t);
+  }
+  function hopPet(pet) {
+    pet.classList.remove('is-hopping');
+    // force reflow so the animation restarts
+    void pet.offsetWidth;
+    pet.classList.add('is-hopping');
+    setTimeout(function () { pet.classList.remove('is-hopping'); }, 750);
+  }
+
+  /* ================= Logo: talks on click ================= */
+  var brandLink = document.getElementById('brandLink');
+  var brandSay = document.getElementById('brandSay');
+  if (brandLink && brandSay) {
+    brandLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      sayRandom(brandSay);
+    });
+  }
+
+  /* ================= Companion mascot: follows scroll + cursor, talks ================= */
+  var pet = document.getElementById('mascotPet');
+  var petSay = document.getElementById('petSay');
+  if (pet && !reduceMotion) {
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var baseX = vw - 150;
+    var baseY = 110;
+    var cur = { x: baseX, y: baseY };
+    var target = { x: baseX, y: baseY };
+    var scrollY = window.scrollY;
+    var docH = 1;
+    var petW = pet.offsetWidth || 108;
+    var petH = pet.offsetHeight || 103;
+
+    function updateBase() {
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      petW = pet.offsetWidth || petW;
+      petH = pet.offsetHeight || petH;
+      var progress = Math.min(1, Math.max(0, scrollY / Math.max(1, docH - vh)));
+      var startY = 110;
+      var endY = Math.max(startY, vh - petH - 40);
+      baseY = startY + (endY - startY) * progress;
+      baseX = vw - petW - 34;
+    }
+    function onScroll() {
+      scrollY = window.scrollY;
+      docH = document.documentElement.scrollHeight;
+      updateBase();
+    }
+    function onMouse(e) {
+      // the pet gently follows the cursor, staying near the right edge
+      var tx = Math.min(Math.max(e.clientX - petW - 14, vw / 2 - 60), vw - petW - 8);
+      var ty = Math.min(Math.max(e.clientY - petH - 10, 20), vh - petH - 10);
+      // blend: base position + cursor pull, capped so it never leaves the screen
+      target.x = Math.min(Math.max(baseX + (tx - baseX) * 0.35, 8), vw - petW - 8);
+      target.y = Math.min(Math.max(baseY + (ty - baseY) * 0.5, 20), vh - petH - 10);
+    }
+    var raf = null;
+    function loop() {
+      var dx = target.x - cur.x;
+      var dy = target.y - cur.y;
+      cur.x += dx * 0.14;
+      cur.y += dy * 0.14;
+      if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) { cur.x = target.x; cur.y = target.y; }
+      pet.style.transform = 'translate3d(' + Math.round(cur.x) + 'px,' + Math.round(cur.y) + 'px,0)';
+      raf = requestAnimationFrame(loop);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', function () { onScroll(); }, { passive: true });
+    window.addEventListener('mousemove', onMouse, { passive: true });
+    onScroll();
+    raf = requestAnimationFrame(loop);
+
+    // show the mascot for the first time
+    pet.style.opacity = '1';
+    pet.addEventListener('click', function (e) {
+      e.stopPropagation();
+      hopPet(pet);
+      sayRandom(petSay);
+    });
+    pet.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        hopPet(pet);
+        sayRandom(petSay);
+      }
+    });
+    // gentle welcome hint after a short delay
+    setTimeout(function () { say(petSay, 'Click me — I’ll tell you about Biblioteka!'); }, 2600);
+  } else if (pet) {
+    pet.style.opacity = '0';
+    pet.style.pointerEvents = 'none';
+  }
+
+  /* ================= Lightbox ================= */
+  var lightbox = document.getElementById('lightbox');
+  var lightboxImg = document.getElementById('lightboxImg');
+  var lightboxTitle = document.getElementById('lightboxTitle');
+  var lightboxDesc = document.getElementById('lightboxDesc');
+  var lightboxClose = document.getElementById('lightboxClose');
+  function openShot(fig) {
+    var img = fig.querySelector('img');
+    var title = fig.getAttribute('data-title') || '';
+    var desc = fig.getAttribute('data-desc') || '';
+    lightboxImg.src = img.getAttribute('src');
+    lightboxImg.alt = img.getAttribute('alt') || '';
+    lightboxTitle.textContent = title;
+    lightboxDesc.textContent = desc;
+    lightbox.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLightbox() {
+    lightbox.classList.remove('is-open');
+    document.body.style.overflow = '';
+  }
+  document.querySelectorAll('#shotGrid .shot').forEach(function (fig) {
+    fig.addEventListener('click', function () { openShot(fig); });
+  });
+  if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+  if (lightbox) lightbox.addEventListener('click', function (e) {
+    if (e.target === lightbox) closeLightbox();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lightbox && lightbox.classList.contains('is-open')) closeLightbox();
+  });
+
+  /* ================= Expandable feature cards ================= */
+  document.querySelectorAll('.feature__head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var card = head.closest('.feature');
+      var body = card.querySelector('.feature__body');
+      var open = card.classList.toggle('is-open');
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+      body.style.maxHeight = open ? body.scrollHeight + 'px' : '0px';
+      if (open) {
+        setTimeout(function () { if (card.classList.contains('is-open')) body.style.maxHeight = body.scrollHeight + 'px'; }, 80);
+      }
+    });
+  });
+
+  /* ================= Accordion sections ================= */
+  document.querySelectorAll('.acc__head').forEach(function (head) {
+    head.addEventListener('click', function () {
+      var acc = head.closest('.acc');
+      var body = acc.querySelector('.acc__body');
+      var open = acc.classList.toggle('is-open');
+      body.style.maxHeight = open ? body.scrollHeight + 'px' : '0px';
+      if (open) {
+        setTimeout(function () { if (acc.classList.contains('is-open')) body.style.maxHeight = body.scrollHeight + 'px'; }, 80);
+      }
+    });
+  });
+
+  /* ================= Reveal on scroll (smooth) ================= */
+  var reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' });
+    reveals.forEach(function (el, i) {
+      el.style.transitionDelay = Math.min(i % 4, 3) * 55 + 'ms';
+      io.observe(el);
+    });
+  } else {
+    reveals.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ================= Adaptive version via GitHub API ================= */
+  function setHref(kind, url) {
+    document.querySelectorAll('[data-dl="' + kind + '"]').forEach(function (a) { a.href = url; });
+  }
+  function applyVersion(v) {
+    if (!v) return;
+    document.querySelectorAll('[data-version]').forEach(function (el) {
+      el.textContent = v;
+    });
+    var base = 'https://github.com/' + REPO + '/releases/download/' + v + '/';
+    setHref('deb', base + 'biblioteka_' + v + '_amd64.deb');
+    setHref('appimage', base + 'Biblioteka-' + v + '.AppImage');
+    var note = document.getElementById('verNote');
+    if (note) note.innerHTML = 'Direct download files for release <code>v' + v + '</code> taken from GitHub Releases.';
+  }
+  function tagFromRelease(data) {
+    var tag = data && (data.tag_name || data.name);
+    return tag ? String(tag).trim().replace(/^v/i, '') : null;
+  }
+  function apiGet(path) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 6000);
+    return fetch('https://api.github.com/repos/' + REPO + path, {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+      signal: ctrl.signal
+    }).then(function (r) {
+      if (!r.ok) throw new Error('status ' + r.status);
+      return r.json();
+    }).finally(function () { clearTimeout(timer); });
+  }
+  function resolveVersion() {
+    return apiGet('/releases/latest')
+      .then(tagFromRelease)
+      .catch(function () {
+        return apiGet('/releases?per_page=10').then(function (list) {
+          if (!Array.isArray(list)) throw new Error('no list');
+          var rel = list.find(function (r) { return r && !r.draft && !r.prerelease; }) || list[0];
+          return tagFromRelease(rel);
+        });
+      })
+      .catch(function () { return null; });
+  }
+  function applyFallbackLinks() {
+    setHref('deb', LATEST_PAGE);
+    setHref('appimage', LATEST_PAGE);
+  }
+  window.BibliotekaLanding = { applyVersion: applyVersion, resolveVersion: resolveVersion, sayRandom: sayRandom };
+
+  resolveVersion().then(function (v) {
+    if (v) { applyVersion(v); }
+    else { applyFallbackLinks(); }
+  });
+})();
+</script>
+</body>
+</html>

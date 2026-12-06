@@ -66,7 +66,9 @@ contextBridge.exposeInMainWorld('biblioteka', {
     setEnabled: (enabled) => invoke('tracking:set-enabled', enabled),
     manualStart: (task) => invoke('tracking:manual-start', task),
     manualStop: () => invoke('tracking:manual-stop'),
-    sampleNow: () => invoke('tracking:sample-now')
+    sampleNow: () => invoke('tracking:sample-now'),
+    testWindow: (options) => invoke('tracking:test-window', options),
+    currentWindow: () => invoke('tracking:current-window')
   },
   focus: {
     get: () => invoke('focus:get'),
@@ -89,7 +91,14 @@ contextBridge.exposeInMainWorld('biblioteka', {
   },
   data: {
     openFolder: () => invoke('data:open-folder'),
-    clearEntries: () => invoke('data:clear-entries')
+    clearEntries: () => invoke('data:clear-entries'),
+    backupNowAutomatic: () => invoke('data:backup-now-automatic')
+  },
+  updates: {
+    check: () => invoke('update:check'),
+    download: () => invoke('update:download'),
+    install: () => invoke('update:install'),
+    status: () => invoke('update:status')
   },
   window: {
     setZoom: (percent) => invoke('window:set-zoom', Number(percent)),

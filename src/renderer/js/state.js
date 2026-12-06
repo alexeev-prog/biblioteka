@@ -17,6 +17,7 @@ export const state = {
   warnings: [],
   shortcutRegistered: false,
   canBackground: false,
+  update: null,
   route: { name: 'day', dateKey: today },
   revision: 0,
   data: {
@@ -37,10 +38,12 @@ export const state = {
     statsMode: '7',
     statsFrom: addDays(today, -6),
     statsTo: today,
+    dayCategoryId: 'all',
     journal: {
       query: '',
       categoryId: 'all',
       source: 'all',
+      projectId: 'all',
       range: '30',
       limit: 120
     },

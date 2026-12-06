@@ -1,7 +1,8 @@
 export function mascot(options = {}) {
   const size = Number(options.size) || 180;
   const mood = ['calm', 'happy', 'focus', 'sleepy'].includes(options.mood) ? options.mood : 'calm';
-  const className = `mascot mascot--${mood}${options.className ? ` ${options.className}` : ''}`;
+  const variant = options.variant === 'glasses' ? 'mascot--glasses' : '';
+  const className = `mascot mascot--${mood}${variant ? ` ${variant}` : ''}${options.className ? ` ${options.className}` : ''}`;
   return `<svg class="${className}" width="${size}" height="${Math.round(size * 0.95)}" viewBox="0 0 220 210" fill="none" role="img" aria-label="Архивариус — облачко с листиком, хранитель вашего дня">
   <ellipse class="mascot__shadow" cx="112" cy="194" rx="56" ry="9" fill="currentColor" opacity=".08"/>
   <g class="mascot__float">
@@ -15,6 +16,11 @@ export function mascot(options = {}) {
         <circle cx="92" cy="112" r="1.6" fill="#fff"/>
         <circle cx="122" cy="110" r="1.4" fill="#fff"/>
       </g>
+      <g class="mascot__glasses" opacity="0">
+        <path d="M72 108h12M130 106h12" stroke="#14171a" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M84 108v-4M136 106v-4" stroke="#14171a" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <path class="mascot__mouth" d="M96 141c5 5 13 6 19 3" stroke="#14171a" stroke-width="4" stroke-linecap="round"/>
       <circle class="mascot__blush" cx="68" cy="132" r="6" fill="#f2b2bd" opacity=".55"/>
       <circle class="mascot__blush" cx="144" cy="130" r="5.5" fill="#f2b2bd" opacity=".55"/>
     </g>

@@ -49,6 +49,12 @@ function entryActivity(entry) {
   });
 }
 
+function dayEntriesFiltered(state, entries) {
+  const categoryFilter = state.ui?.dayCategoryId || 'all';
+  if (categoryFilter === 'all') return entries;
+  return entries.filter((entry) => entry.categoryId === categoryFilter);
+}
+
 function liveEntries(state, now) {
   const liveId = state.tracking?.currentEntryId;
   const manualId = state.tracking?.manual?.id;
@@ -151,7 +157,8 @@ function renderBlock(item, state, now, hourHeight) {
 function renderTimeline(state, summary, now, dayKey) {
   const hourHeight = timelineHourHeight(state);
   const pxPerMinute = hourHeight / 60;
-  const items = layoutBlocks(liveEntries(state, now), dayKey, now, state, hourHeight);
+  const filtered = dayEntriesFiltered(state, liveEntries(state, now));
+  const items = layoutBlocks(filtered, dayKey, now, state, hourHeight);
   const blocks = items.map((item) => renderBlock(item, state, now, hourHeight)).join('');
   const labels = Array.from({ length: 24 }, (_, hour) => {
     const top = hour * hourHeight;
@@ -162,7 +169,7 @@ function renderTimeline(state, summary, now, dayKey) {
   )).join('');
   const nowTop = minutesOfDay(now) * pxPerMinute;
   const today = isToday(dayKey, now);
-  const empty = !state.data.entries?.length && !state.data.loading;
+  const empty = !filtered.length && !state.data.loading;
   return `<div class="timeline" data-timeline style="--hour-h:${hourHeight}px">
     <div class="timeline__scroll">
       <div class="timeline__body">
@@ -282,7 +289,7 @@ function renderScheduleMini(state, dayKey, now) {
 }
 
 function renderDayList(state, now, dayKey) {
-  const items = liveEntries(state, now)
+  const items = dayEntriesFiltered(state, liveEntries(state, now))
     .filter((entry) => entry.end > entry.start)
     .sort((a, b) => a.start - b.start || a.end - b.end);
   if (!items.length && !state.data.loading) {
@@ -320,7 +327,7 @@ function renderDayList(state, now, dayKey) {
 }
 
 function renderActivityStrip(state, entries, now, dayKey) {
-  const items = entries
+  const items = dayEntriesFiltered(state, entries)
     .filter((entry) => entry.end > entry.start)
     .sort((a, b) => a.start - b.start || a.end - b.end);
   if (!items.length || state.data.loading) return '';
@@ -358,6 +365,18 @@ function renderActivityStrip(state, entries, now, dayKey) {
   </div>`;
 }
 
+function renderCategoryFilter(state) {
+  const categories = (state.settings?.categories || []).filter((category) => (
+    (state.data.entries || []).some((entry) => entry.categoryId === category.id)
+  ));
+  if (!categories.length) return '';
+  const active = state.ui?.dayCategoryId || 'all';
+  return `<div class="day-filter">
+    <button type="button" class="chip-filter ${active === 'all' ? 'is-active' : ''}" data-action="day-filter" data-value="all">Все</button>
+    ${categories.map((category) => `<button type="button" class="chip-filter ${active === category.id ? 'is-active' : ''} ${categoryClass(category.color)}" data-action="day-filter" data-value="${esc(category.id)}"><span class="dot"></span>${esc(category.name)}</button>`).join('')}
+  </div>`;
+}
+
 export function renderDay(state) {
   const dayKey = state.route.dateKey;
   const now = Date.now();
@@ -382,11 +401,12 @@ export function renderDay(state) {
   });
   const dayMode = state.settings?.ui?.dayMode === 'list' ? 'list' : 'timeline';
   const timelineZoom = timelineHourHeight(state);
+  const density = state.settings?.ui?.density === 'compact' ? 'is-dense' : state.settings?.ui?.density === 'cozy' ? 'is-cozy' : '';
   const recordingNote = state.provider && !state.provider.available && state.settings?.tracking?.enabled
     ? `<div class="inline-note">${icon('info', { size: 14 })} Активные окна недоступны — время записывается как «Работа за компьютером». <a href="#/settings">Настроить</a></div>`
     : '';
   return {
-    html: `<div class="day-view view" data-view="day">
+    html: `<div class="day-view view ${density}" data-view="day">
       ${header}
       ${state.data.error ? `<div class="error-banner">${icon('alert', { size: 15 })} ${esc(state.data.error)} <button type="button" class="link" data-action="retry-data">Повторить</button></div>` : ''}
       <div class="day-layout">
@@ -409,6 +429,7 @@ export function renderDay(state) {
             </div>
           </div>
           ${recordingNote}
+          ${renderCategoryFilter(state)}
           ${dayMode === 'list' ? renderDayList(state, now, dayKey) : `${renderActivityStrip(state, entries, now, dayKey)}${renderTimeline(state, summary, now, dayKey)}`}
         </section>
         <aside class="day-side">

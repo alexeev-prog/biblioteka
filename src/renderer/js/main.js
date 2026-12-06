@@ -677,7 +677,10 @@ function openExportFromButton(element) {
     toKey,
     anchorKey: fromKey,
     scope,
-    format
+    format,
+    projects: state.projects || [],
+    projectId: context === 'journal' ? state.ui.journal.projectId : 'all',
+    theme: state.settings?.export?.theme === 'dark' ? 'dark' : 'light'
   });
 }
 
@@ -870,6 +873,11 @@ async function handleAction(action, element) {
       await patchSetting('ui.dayMode', mode);
       return;
     }
+    case 'day-filter': {
+      state.ui.dayCategoryId = element.dataset.value || 'all';
+      render();
+      return;
+    }
     case 'timeline-now': {
       const line = document.querySelector('[data-now-line]');
       const scroll = document.querySelector('.timeline__scroll');
@@ -1008,6 +1016,44 @@ async function handleAction(action, element) {
     }
     case 'backup-import':
       await importBackup();
+      return;
+    case 'backup-now-automatic': {
+      try {
+        const result = await api.data.backupNowAutomatic();
+        showToast('Автоматическая копия создана', {
+          kind: 'success',
+          action: result.path ? { label: 'Показать', onClick: () => api.system.reveal(result.path) } : null
+        });
+      } catch (error) {
+        showToast(errorMessage(error), { kind: 'error' });
+      }
+      return;
+    }
+    case 'update-check': {
+      try {
+        const result = await api.updates.check();
+        state.update = result;
+        render();
+        if (result?.status) showToast(result.status, { kind: result.available ? 'info' : 'success' });
+      } catch (error) {
+        showToast(errorMessage(error), { kind: 'error' });
+      }
+      return;
+    }
+    case 'update-install': {
+      try {
+        await api.updates.download();
+        const result = await api.updates.status();
+        state.update = result;
+        render();
+        if (result?.installPending) showToast(result.status || 'Обновление загружено', { kind: 'success' });
+      } catch (error) {
+        showToast('Не удалось скачать обновление', { kind: 'error' });
+      }
+      return;
+    }
+    case 'update-apply':
+      await api.updates.install();
       return;
     case 'clear-entries': {
       const result = await api.data.clearEntries();
@@ -1317,6 +1363,10 @@ function handleEvent(event) {
       return;
     case 'integration':
       state.integration = event.status;
+      if (state.route.name === 'settings') render();
+      return;
+    case 'update':
+      state.update = event;
       if (state.route.name === 'settings') render();
       return;
     case 'shortcut':

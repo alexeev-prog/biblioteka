@@ -53,9 +53,17 @@ function decodeEscapes(value) {
 }
 
 export function parseGVariantTuple(text) {
-  const match = /^\(\s*'((?:\\.|[^'])*)'\s*,\s*'((?:\\.|[^'])*)'\s*\)\s*$/.exec(String(text || '').trim());
-  if (!match) return null;
-  return { app: decodeEscapes(match[1]), title: decodeEscapes(match[2]) };
+  const match = /^\(\s*'((?:\\.|[^'])*)'\s*,\s*'((?:\\.|[^'])*)'\s*,\s*'((?:\\.|[^'])*)'\s*\)\s*$/.exec(String(text || '').trim());
+  if (!match) {
+    const old = /^\(\s*'((?:\\.|[^'])*)'\s*,\s*'((?:\\.|[^'])*)'\s*\)\s*$/.exec(String(text || '').trim());
+    if (!old) return null;
+    return { app: decodeEscapes(old[1]), title: decodeEscapes(old[2]), className: '' };
+  }
+  return {
+    app: decodeEscapes(match[1]),
+    title: decodeEscapes(match[2]),
+    className: decodeEscapes(match[3])
+  };
 }
 
 export function parseXprop(output) {
@@ -64,9 +72,12 @@ export function parseXprop(output) {
     || /WM_NAME(?:\s*\([^)]*\))?\s*=\s*"((?:\\.|[^"])*)"/.exec(text);
   const classMatch = /WM_CLASS(?:\s*\([^)]*\))?\s*=\s*"((?:\\.|[^"])*)"\s*,\s*"((?:\\.|[^"])*)"/.exec(text);
   const title = decodeEscapes(nameMatch?.[1] || '');
-  const app = decodeEscapes(classMatch?.[2] || classMatch?.[1] || '');
-  if (!title && !app) return null;
-  return { app, title };
+  const instance = decodeEscapes(classMatch?.[1] || '');
+  const wmClass = decodeEscapes(classMatch?.[2] || '');
+  // App отдаёт имя приложения/исполняемое имя; className — класс окна (например gjs, firefox).
+  const app = instance || wmClass;
+  if (!title && !app && !wmClass) return null;
+  return { app, title, className: wmClass };
 }
 
 export function parseSwayTree(json) {
@@ -84,9 +95,10 @@ export function parseSwayTree(json) {
     if (!node || typeof node !== 'object') continue;
     if (node.focused) {
       const app = node.app_id || node.window_properties?.class || node.window_properties?.instance || '';
+      const className = node.window_properties?.class || node.app_id || '';
       const title = node.name || '';
-      if (!app && !title) return null;
-      return { app, title };
+      if (!app && !title && !className) return null;
+      return { app, title, className };
     }
     if (Array.isArray(node.nodes)) queue.push(...node.nodes);
     if (Array.isArray(node.floating_nodes)) queue.push(...node.floating_nodes);
@@ -103,9 +115,10 @@ export function parseHyprland(json) {
   }
   if (!data || typeof data !== 'object') return null;
   const app = data.class || data.initialClass || '';
+  const className = data.class || data.initialClass || '';
   const title = data.title || '';
-  if (!app && !title) return null;
-  return { app, title };
+  if (!app && !title && !className) return null;
+  return { app, title, className };
 }
 
 export function parseWindowsOutput(output) {
@@ -140,9 +153,10 @@ function cleanSample(sample) {
   if (!sample) return null;
   const app = String(sample.app || '').slice(0, 120).trim();
   const title = String(sample.title || '').slice(0, 400).trim();
-  if (!app && !title) return null;
+  const className = String(sample.className || '').slice(0, 120).trim();
+  if (!app && !title && !className) return null;
   if (isSelfWindow({ app, title })) return null;
-  return { app, title };
+  return { app, title, className };
 }
 
 export class WindowProvider {

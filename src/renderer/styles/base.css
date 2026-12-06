@@ -1598,6 +1598,60 @@ input[type="radio"] {
   animation-duration: 5.8s;
 }
 
+.mascot__mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-mouth 5.8s ease-in-out infinite;
+}
+
+.mascot--happy .mascot__mouth {
+  animation-duration: 3.4s;
+}
+
+.mascot__glasses {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-glasses 7s ease-in-out infinite;
+  opacity: 1 !important;
+  transition: opacity 0.3s ease;
+}
+
+.mascot--glasses .mascot__glasses { opacity: 1 !important; }
+.mascot:not(.mascot--glasses) .mascot__glasses { opacity: 0 !important; }
+
+.mascot--happy .mascot__float {
+  animation-name: mascot-float, mascot-happy-hop;
+  animation-duration: 4.3s, 2.1s;
+}
+
+.mascot--focus .mascot__float {
+  animation-name: mascot-float, mascot-nod;
+  animation-duration: 5.4s, 3.4s;
+}
+
+@keyframes mascot-mouth {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.25) scaleX(1.07); }
+}
+
+@keyframes mascot-glasses {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+
+@keyframes mascot-happy-hop {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-9px); }
+  55% { transform: translateY(0); }
+  75% { transform: translateY(-4px); }
+}
+
+@keyframes mascot-nod {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(1px); }
+  52% { transform: translateY(-2px); }
+}
+
 @keyframes mascot-blush {
   0%, 100% { opacity: 0.42; transform: scale(0.94); }
   50% { opacity: 0.72; transform: scale(1.06); }

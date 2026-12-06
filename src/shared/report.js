@@ -24,13 +24,15 @@ export function colorHex(color) {
   return CATEGORY_COLORS[color]?.hex || CATEGORY_COLORS.slate.hex;
 }
 
-export function buildReportContext({ entries, categories, fromKey, toKey, now = Date.now() }) {
+export function buildReportContext({ entries, categories, projects = [], fromKey, toKey, now = Date.now(), projectId = '' }) {
   const summary = computeSummary(entries, {
     categories,
+    projects,
     now,
     fromMs: startOfDayMs(fromKey),
     toMs: endOfDayMs(toKey)
   });
+  const projectMap = new Map((projects || []).map((project) => [project.id, project]));
   const dayTotals = new Map(summary.byDay.map((day) => [day.key, day]));
   const grouped = new Map();
   for (const entry of summary.entries) {
@@ -52,11 +54,19 @@ export function buildReportContext({ entries, categories, fromKey, toKey, now = 
     groups,
     days: summary.byDay,
     categories,
+    projects,
+    projectMap,
     fromKey,
     toKey,
+    projectId: projectId || '',
     period: formatDateRange(fromKey, toKey),
     generatedAt: now
   };
+}
+
+function projectNameForEntry(context, entry) {
+  if (!entry.projectId) return '';
+  return context.projectMap?.get(entry.projectId)?.name || '';
 }
 
 function entryCategory(context, entry) {
@@ -75,7 +85,7 @@ function csvCell(value) {
 export function buildCsv(context) {
   const rows = [[
     'Дата', 'Начало', 'Окончание', 'Длительность, мин', 'Длительность',
-    'Название', 'Категория', 'Приложение', 'Источник', 'Заметка'
+    'Название', 'Категория', 'Проект', 'Приложение', 'Источник', 'Заметка'
   ]];
   const sourceLabels = { auto: 'Автоматически', manual: 'Вручную', import: 'Импорт' };
   for (const entry of context.summary.entries) {
@@ -88,6 +98,7 @@ export function buildCsv(context) {
       formatDuration(entry.end - entry.start),
       entry.title,
       category.name,
+      projectNameForEntry(context, entry),
       entry.app || '',
       sourceLabels[entry.source] || 'Вручную',
       entry.note || ''
@@ -158,10 +169,12 @@ export function buildMarkdownReport(context) {
     lines.push('');
     for (const entry of group.entries) {
       const category = catMap.get(entry.categoryId);
+      const project = projectNameForEntry(context, entry);
       const meta = [
         category?.name || 'Без категории',
         formatDuration(entry.end - entry.start),
-        entry.app
+        entry.app,
+        project
       ].filter(Boolean).join(' · ');
       lines.push(`- **${formatTime(entry.start)}–${formatTime(entry.end)}** — ${mdCell(entry.title)} · ${mdCell(meta)}`);
       if (entry.note) {
@@ -178,9 +191,10 @@ function htmlNote(note) {
   return esc(note).replace(/\r?\n/g, '<br>');
 }
 
-export function buildHtmlReport(context) {
+export function buildHtmlReport(context, options = {}) {
   const { summary, groups, categories } = context;
   const catMap = categoryMap(categories);
+  const theme = options.theme === 'dark' ? 'dark' : options.theme === 'light' ? 'light' : 'light';
   const segments = summary.byCategory.map((item) => ({
     ...item,
     hex: colorHex(item.color),
@@ -211,11 +225,17 @@ export function buildHtmlReport(context) {
     const rows = group.entries.map((entry) => {
       const category = catMap.get(entry.categoryId) || { name: 'Без категории', color: 'slate' };
       const hex = colorHex(category.color);
+      const project = projectNameForEntry(context, entry);
+      const meta = [
+        category.name,
+        entry.app ? entry.app : '',
+        project ? `Проект: ${project}` : ''
+      ].filter(Boolean).join(' · ');
       return `<div class="entry">
         <div class="entry-time">${formatTime(entry.start)}<span>${formatTime(entry.end)}</span></div>
         <div class="entry-main">
           <div class="entry-title">${esc(entry.title)}</div>
-          <div class="entry-meta">${esc(category.name)}${entry.app ? ` · ${esc(entry.app)}` : ''}${entry.note ? ` · ${htmlNote(entry.note)}` : ''}</div>
+          <div class="entry-meta">${esc(meta)}${entry.note ? ` · ${htmlNote(entry.note)}` : ''}</div>
         </div>
         <div class="entry-duration">${formatDuration(entry.end - entry.start)}</div>
         <span class="entry-mark" style="background:${hex}"></span>
@@ -234,9 +254,9 @@ export function buildHtmlReport(context) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Biblioteka — ${esc(context.period)}</title>
 <style>
-:root { color-scheme: light; --ink:#14171a; --muted:#69717b; --line:#e6e9ec; --soft:#f6f7f8; --green:#54b435; }
+:root { color-scheme: ${theme}; --ink:${theme === 'dark' ? '#e8eaec' : '#14171a'}; --muted:${theme === 'dark' ? '#9aa3ad' : '#69717b'}; --line:${theme === 'dark' ? '#2c3138' : '#e6e9ec'}; --soft:${theme === 'dark' ? '#1b1f24' : '#f6f7f8'}; --soft2:${theme === 'dark' ? '#23282f' : '#f0f2f4'}; --green:#54b435; }
 * { box-sizing:border-box; }
-html, body { margin:0; padding:0; background:#fff; color:var(--ink); }
+html, body { margin:0; padding:0; background:${theme === 'dark' ? '#101214' : '#fff'}; color:var(--ink); }
 body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Cantarell", "Noto Sans", sans-serif; padding: 34px 40px 52px; }
 .brand { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:-.02em; font-size:16px; }
 .brand-mark { width:22px; height:22px; border-radius:7px; background:#15181b; display:grid; place-items:center; }
@@ -259,25 +279,25 @@ h3 { font-size:14px; margin:0 0 7px; }
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:1px; }
 table { width:100%; border-collapse:collapse; font-size:13px; }
 th { text-align:left; color:var(--muted); font-weight:500; font-size:12px; padding:0 6px 8px 0; border-bottom:1px solid var(--line); }
-td { padding:9px 6px 9px 0; border-bottom:1px solid #f0f2f4; vertical-align:middle; }
+td { padding:9px 6px 9px 0; border-bottom:1px solid var(--soft2); vertical-align:middle; }
 tr:last-child td { border-bottom:none; }
 .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 th.num { text-align:right; }
 .bar-cell { width:34%; }
 .bar { display:block; height:6px; background:var(--soft); border-radius:999px; overflow:hidden; }
 .bar span { display:block; height:100%; border-radius:999px; }
-.day-row { display:grid; grid-template-columns:150px 1fr 92px 110px; align-items:center; gap:14px; padding:9px 0; border-bottom:1px solid #f0f2f4; font-size:12.5px; }
+.day-row { display:grid; grid-template-columns:150px 1fr 92px 110px; align-items:center; gap:14px; padding:9px 0; border-bottom:1px solid var(--soft2); font-size:12.5px; }
 .day-row:last-child { border-bottom:none; }
 .day-name { font-weight:550; }
 .day-name span { display:block; font-weight:400; color:var(--muted); font-size:11.5px; }
 .day-bar { height:7px; background:var(--soft); border-radius:999px; overflow:hidden; }
-.day-bar span { display:block; height:100%; background:#15181b; border-radius:999px; }
+.day-bar span { display:block; height:100%; background:${theme === 'dark' ? '#9aa3ad' : '#15181b'}; border-radius:999px; }
 .day-total { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
 .day-top { color:var(--muted); text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .entry-day { margin-bottom:14px; break-inside:avoid; }
 .entry-day h3 { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
 .entry-day h3 span { font-weight:400; color:var(--muted); font-size:12px; }
-.entry { display:grid; grid-template-columns:92px 1fr auto 4px; gap:12px; align-items:start; padding:9px 0; border-bottom:1px solid #f3f4f6; position:relative; }
+.entry { display:grid; grid-template-columns:92px 1fr auto 4px; gap:12px; align-items:start; padding:9px 0; border-bottom:1px solid var(--soft2); position:relative; }
 .entry:last-child { border-bottom:none; }
 .entry-time { font-variant-numeric:tabular-nums; font-weight:600; font-size:12.5px; }
 .entry-time span { display:block; color:var(--muted); font-weight:400; }

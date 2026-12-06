@@ -122,7 +122,7 @@ export function renderInsights(state) {
       html: `<div class="insights-view view" data-view="insights">
         ${header}
         <section class="card empty-state" style="padding:56px 24px">
-          ${mascot({ size: 170, mood: 'focus' })}
+          ${mascot({ size: 170, mood: 'focus', variant: 'glasses' })}
           <div class="empty-state__copy">
             <h3>Пульс пока не слышен</h3>
             <p>Несколько записей — и здесь появится ваш ритм: часы продуктивности, стабильность и лучшие окна для сложной работы.</p>

@@ -25,7 +25,8 @@ import {
   columnChart,
   donutChart,
   hourBars,
-  horizontalBars
+  horizontalBars,
+  yearHeatmap
 } from '../components/charts.js';
 import { statsRange } from '../ranges.js';
 import { icon } from '../icons.js';
@@ -37,6 +38,7 @@ function scopeButtons(mode) {
       ['7', '7 дней'],
       ['30', '30 дней'],
       ['90', '90 дней'],
+      ['year', 'Год'],
       ['custom', 'Период']
     ].map(([value, label]) => `<button type="button" class="seg-btn ${mode === value ? 'is-active' : ''}" data-action="stats-mode" data-value="${value}">${label}</button>`).join('')}
   </div>`;
@@ -57,15 +59,18 @@ function bestDay(summary) {
 export function renderStats(state) {
   const range = statsRange(state);
   const categories = state.settings?.categories || [];
+  const projects = state.projects || [];
   const now = Date.now();
   const summary = computeSummary(state.data.entries || [], {
     categories,
+    projects,
     now,
     fromMs: startOfDayMs(range.fromKey),
     toMs: endOfDayMs(range.toKey)
   });
   const previous = computeSummary(state.data.entries || [], {
     categories,
+    projects,
     now,
     fromMs: startOfDayMs(range.prevFromKey),
     toMs: endOfDayMs(range.prevToKey)
@@ -144,6 +149,15 @@ export function renderStats(state) {
       </div>
       <div class="stats-grid">
         <div class="stats-main">
+          ${range.mode === 'year' ? `<section class="card chart-card">
+            <div class="chart-head">
+              <div>
+                <h2>Тепловая карта года</h2>
+                <p>${range.toKey.slice(0, 4)} · ${formatCount(summary.activeDays, 'активный день', 'активных дня', 'активных дней')} за год</p>
+              </div>
+            </div>
+            ${yearHeatmap(summary.byDay, { year: Number(range.toKey.slice(0, 4)) })}
+          </section>` : ''}
           <section class="card chart-card">
             <div class="chart-head">
               <div>
@@ -187,6 +201,16 @@ export function renderStats(state) {
             </div>
             ${horizontalBars(summary.byApp.map((item) => ({ ...item, name: item.app, color: 'blue' })), { limit: 7 })}
           </section>
+          ${summary.byProject.length ? `<section class="card chart-card">
+            <div class="chart-head">
+              <div>
+                <h2>Проекты</h2>
+                <p>${summary.projectMs ? `${formatPercent(summary.projectMs, summary.totalMs)} всего времени привязано к проектам` : 'Время, привязанное к проектам'}</p>
+              </div>
+            </div>
+            ${horizontalBars(summary.byProject.map((item) => ({ ...item, name: item.name, color: item.color || 'teal' })), { limit: 7 })}
+            <a class="btn btn-ghost btn-sm" href="#/plan/" style="margin-top:10px">${icon('folder', { size: 14 })}Открыть проекты и план</a>
+          </section>` : ''}
           <section class="card chart-card">
             <div class="chart-head">
               <div>

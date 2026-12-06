@@ -225,31 +225,129 @@ const SITE_RULES = [
     site: 'Spotify',
     kind: 'music',
     pattern: /spotify/i
+  },
+  {
+    site: 'Яндекс Музыка',
+    kind: 'music',
+    pattern: /(яндекс\s*музыка|music\.yandex)/i
+  },
+  {
+    site: 'SoundCloud',
+    kind: 'music',
+    pattern: /soundcloud/i
+  },
+  {
+    site: 'VK Музыка',
+    kind: 'music',
+    pattern: /(vk\.com\/audio|музыка\s*vk|vk\s*музыка)/i
+  },
+  {
+    site: 'Дзен',
+    kind: 'read',
+    pattern: /\bдзен\b|dzen\.ru/i
+  },
+  {
+    site: 'Хабр',
+    kind: 'study',
+    pattern: /habr/i
+  },
+  {
+    site: 'VC.ru',
+    kind: 'read',
+    pattern: /vc\.ru/i
+  },
+  {
+    site: 'Wikipedia',
+    kind: 'study',
+    pattern: /wikipedia|википедия/i
+  },
+  {
+    site: 'MDN',
+    kind: 'study',
+    pattern: /developer\.mozilla|mdn/i
+  },
+  {
+    site: 'Stack Overflow',
+    kind: 'code',
+    pattern: /(stack\s*overflow|stackoverflow)/i
+  },
+  {
+    site: 'Figma',
+    kind: 'design',
+    pattern: /figma/i
+  },
+  {
+    site: 'Figma Community',
+    kind: 'design',
+    pattern: /figma\s*community/i
+  },
+  {
+    site: 'Miro',
+    kind: 'plan',
+    pattern: /\bmiro\b/i
+  },
+  {
+    site: 'Canva',
+    kind: 'design',
+    pattern: /canva/i
+  },
+  {
+    site: 'Penpot',
+    kind: 'design',
+    pattern: /penpot/i
+  },
+  {
+    site: 'Framer',
+    kind: 'design',
+    pattern: /framer/i
+  },
+  {
+    site: 'Figma',
+    kind: 'design',
+    pattern: /figma/i
+  },
+  {
+    site: 'Dribbble',
+    kind: 'design',
+    pattern: /dribbble/i
+  },
+  {
+    site: 'Behance',
+    kind: 'design',
+    pattern: /behance/i
+  },
+  {
+    site: 'ArtStation',
+    kind: 'design',
+    pattern: /artstation/i
   }
 ];
 
 const APP_KIND_RULES = [
-  { pattern: /(visual studio code|vs code|vscode|vscodium|cursor|windsurf|zed|sublime|jetbrains|intellij|pycharm|webstorm|goland|clion|rustrover|phpstorm|rubymine|datagrip|android studio|xcode|neovim|nvim|emacs)/i, kind: 'code' },
-  { pattern: /(terminal|konsole|alacritty|kitty|wezterm|ghostty|ptyxis|iterm|console)/i, kind: 'terminal' },
-  { pattern: /(thunderbird|outlook|mail)/i, kind: 'mail' },
-  { pattern: /(figma|penpot|inkscape|gimp|krita|photoshop|illustrator|blender|affinity|canva|miro)/i, kind: 'design' },
-  { pattern: /(zoom|meet|teams|webex|jitsi|skype)/i, kind: 'meeting' },
-  { pattern: /(telegram|slack|discord|whatsapp|vesktop|signal|element|zulip|mattermost)/i, kind: 'chat' },
-  { pattern: /(jira|linear|trello|asana|clickup|miro|calendar|notion|obsidian|logseq)/i, kind: 'plan' },
-  { pattern: /(libreoffice|openoffice|onlyoffice|word|writer|notion|obsidian|logseq|evernote|onenote|docs|acrobat|evince|okular|zathura)/i, kind: 'write' },
-  { pattern: /(spotify|soundcloud|music|vlc)/i, kind: 'music' },
+  { pattern: /(visual studio code|vs code|vscode|vscodium|cursor|windsurf|zed|sublime|jetbrains|intellij|pycharm|webstorm|goland|clion|rustrover|phpstorm|rubymine|datagrip|android studio|xcode|neovim|nvim|emacs|builder|gitg|kate|dbeaver|postman|insomnia|docker|github desktop|gitkraken|sourcetree)/i, kind: 'code' },
+  { pattern: /(terminal|konsole|alacritty|kitty|wezterm|ghostty|ptyxis|iterm|foot|console)/i, kind: 'terminal' },
+  { pattern: /(thunderbird|outlook|mail|mailspring|proton|gmail|evolution|geary)/i, kind: 'mail' },
+  { pattern: /(figma|penpot|inkscape|gimp|krita|photoshop|illustrator|blender|affinity|canva|miro|framer|dribbble|behance|artstation|kdenlive|da Vinci)/i, kind: 'design' },
+  { pattern: /(zoom|meet|teams|webex|jitsi|skype|whereby)/i, kind: 'meeting' },
+  { pattern: /(telegram|slack|discord|whatsapp|vesktop|signal|element|zulip|mattermost|riot)/i, kind: 'chat' },
+  { pattern: /(jira|linear|trello|asana|clickup|miro|calendar|notion|obsidian|logseq|evernote|todoist)/i, kind: 'plan' },
+  { pattern: /(libreoffice|openoffice|onlyoffice|word|writer|notion|obsidian|logseq|evernote|onenote|docs|acrobat|evince|okular|zathura|gedit|texteditor|gedit)/i, kind: 'write' },
+  { pattern: /(spotify|soundcloud|music|vlc|mpv|rhythmbox|clapper|celluloid|yandex music)/i, kind: 'music' },
+  { pattern: /(youtube|twitch|netflix|rutube|kinopoisk|clickhouse|vlc|mpv|celluloid|clapper)/i, kind: 'video' },
+  { pattern: /(obs studio|observed|audacity|kdenlive|davinci)/i, kind: 'design' },
   { pattern: BROWSER_RE, kind: 'browse' }
 ];
 
 const TITLE_KIND_RULES = [
   { pattern: /(google\s*meet|microsoft\s*teams|\bzoom\b|webex|jitsi|созвон|встреч|конференц)/i, kind: 'meeting' },
-  { pattern: /(pull request|merge request|stack trace|debug|refactor|github|gitlab|localhost|\.js\b|\.ts\b|\.tsx\b|\.py\b|\.rs\b|\.go\b)/i, kind: 'code' },
+  { pattern: /(pull request|merge request|stack trace|debug|refactor|github|gitlab|localhost|\.js\b|\.ts\b|\.tsx\b|\.py\b|\.rs\b|\.go\b|\.kt\b|\.swift\b|\.java\b)/i, kind: 'code' },
   { pattern: /(gmail|яндекс\s*почта|outlook|proton\s*mail|входящ|inbox|письм)/i, kind: 'mail' },
-  { pattern: /(figma|макет|дизайн|прототип)/i, kind: 'design' },
-  { pattern: /(youtube|rutube|twitch|netflix|кино|видео|фильм|сериал)/i, kind: 'video' },
+  { pattern: /(figma|макет|дизайн|прототип|dribbble|behance)/i, kind: 'design' },
+  { pattern: /(youtube|rutube|twitch|netflix|кино|видео|фильм|сериал|кинопоиск)/i, kind: 'video' },
   { pattern: /(telegram|slack|discord|whatsapp|чат|сообщени)/i, kind: 'chat' },
-  { pattern: /(pdf|книга|статья|читаю|чтение|документация)/i, kind: 'read' },
-  { pattern: /(отчёт|отчет|заметк|документ|текст|пишу|написал)/i, kind: 'write' }
+  { pattern: /(pdf|книга|статья|читаю|чтение|документация|википедия|wikipedia|habr|mdn)/i, kind: 'read' },
+  { pattern: /(отчёт|отчет|заметк|документ|текст|пишу|написал|стать|эссе|конспект)/i, kind: 'write' },
+  { pattern: /(spotify|яндекс\s*музыка|музыка|playlist|плейлист)/i, kind: 'music' }
 ];
 
 function titleParts(title) {
@@ -312,11 +410,11 @@ export function activityMeta(kind) {
   return ACTIVITY_META[kind] || ACTIVITY_META.work;
 }
 
-export function enrichWindowActivity({ title = '', app = '' } = {}) {
+export function enrichWindowActivity({ title = '', app = '', className = '' } = {}) {
   const rawTitle = sanitizeText(title, 240);
   const appName = sanitizeText(app, 80);
   const cleaned = cleanGenericTitle(cleanWindowTitle(rawTitle, appName));
-  const site = findSite(`${cleaned} ${appName}`);
+  const site = findSite(`${cleaned} ${appName} ${className}`);
   const appKind = kindForApp(appName);
   const titleKind = kindForTitle(cleaned);
   const kind = site?.kind || titleKind || appKind || (BROWSER_RE.test(appName) ? 'browse' : 'work');

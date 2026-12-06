@@ -37,8 +37,13 @@ export function openExportDialog(options = {}) {
   const initialFrom = isValidDayKey(options.fromKey) ? options.fromKey : anchorKey;
   const initialTo = isValidDayKey(options.toKey) ? options.toKey : anchorKey;
   const initialScope = options.scope || detectScope(initialFrom, initialTo);
+  const projects = options.projects || [];
+  const initialProjectId = options.projectId || 'all';
+  const initialTheme = options.theme || 'light';
   let scope = initialScope;
   let selectedFormat = defaultFormat;
+  let projectId = initialProjectId;
+  let reportTheme = initialTheme;
 
   const content = `<div class="form">
     <div class="field">
@@ -51,6 +56,22 @@ export function openExportDialog(options = {}) {
         </label>`).join('')}
       </div>
     </div>
+    <div class="export-theme" data-export-theme>
+      <div class="field">
+        <span>Тема отчёта</span>
+        <div class="segmented" data-export-theme-group>
+          <button type="button" class="seg-btn ${reportTheme === 'light' ? 'is-active' : ''}" data-export-theme-value="light">Светлая</button>
+          <button type="button" class="seg-btn ${reportTheme === 'dark' ? 'is-active' : ''}" data-export-theme-value="dark">Тёмная</button>
+        </div>
+      </div>
+    </div>
+    ${projects.length ? `<div class="field">
+      <span>Проект</span>
+      <select name="exportProject" data-export-project>
+        <option value="all">Все проекты</option>
+        ${projects.map((project) => `<option value="${esc(project.id)}" ${project.id === projectId ? 'selected' : ''}>${esc(project.name)}</option>`).join('')}
+      </select>
+    </div>` : ''}
     <div class="export-period" data-export-period>
       <div class="field">
         <span>Период</span>
@@ -66,7 +87,7 @@ export function openExportDialog(options = {}) {
         <label class="field"><span>По</span><input type="date" name="exportTo" value="${esc(initialTo)}"></label>
       </div>
     </div>
-    <p class="export-note" data-export-backup hidden>Резервная копия содержит все записи, расписание и настройки. Период не используется.</p>
+    <p class="export-note" data-export-backup hidden>Резервная копия содержит все записи, расписание и настройки. Период и проект не используются.</p>
     <p class="export-note">Файл формируется локально и сохраняется туда, куда вы укажете. Данные не отправляются в интернет.</p>
   </div>`;
 
@@ -83,9 +104,10 @@ export function openExportDialog(options = {}) {
         onClick: async (modal) => {
           const root = modal.root;
           const format = root.querySelector('input[name="exportFormat"]:checked')?.value || 'report-md';
-          const periodBlock = root.querySelector('[data-export-period]');
           const fromInput = root.querySelector('[name="exportFrom"]');
           const toInput = root.querySelector('[name="exportTo"]');
+          const projectSelect = root.querySelector('[name="exportProject"]');
+          projectId = projectSelect?.value || 'all';
           let fromKey = fromInput.value;
           let toKey = toInput.value;
           if (format !== 'backup') {
@@ -99,7 +121,7 @@ export function openExportDialog(options = {}) {
             ? 'Резервная копия'
             : `${scope === 'week' ? 'Неделя' : scope === 'month' ? 'Месяц' : scope === 'day' ? 'День' : 'Период'} · ${formatDateRange(fromKey, toKey)}`;
           try {
-            const result = await api.export.run({ format, fromKey, toKey, scopeLabel: label });
+            const result = await api.export.run({ format, fromKey, toKey, scopeLabel: label, projectId, theme: reportTheme });
             if (result?.canceled) return;
             modal.close();
             showToast(`Файл сохранён: ${result.label || 'выгрузка'}`, {
@@ -120,6 +142,7 @@ export function openExportDialog(options = {}) {
       const root = modal.root;
       const periodBlock = root.querySelector('[data-export-period]');
       const backupNote = root.querySelector('[data-export-backup]');
+      const themeBlock = root.querySelector('[data-export-theme]');
       const fromInput = root.querySelector('[name="exportFrom"]');
       const toInput = root.querySelector('[name="exportTo"]');
 
@@ -129,8 +152,10 @@ export function openExportDialog(options = {}) {
           card.classList.toggle('is-selected', card.dataset.formatCard === selectedFormat);
         });
         const isBackup = selectedFormat === 'backup';
+        const isHtml = selectedFormat === 'report-html' || selectedFormat === 'report-pdf';
         periodBlock.hidden = isBackup;
         backupNote.hidden = !isBackup;
+        if (themeBlock) themeBlock.hidden = !isHtml || isBackup;
       };
 
       const setScope = (value) => {
@@ -156,6 +181,14 @@ export function openExportDialog(options = {}) {
       });
       root.querySelectorAll('[data-export-scope]').forEach((button) => {
         button.addEventListener('click', () => setScope(button.dataset.exportScope));
+      });
+      root.querySelectorAll('[data-export-theme-value]').forEach((button) => {
+        button.addEventListener('click', () => {
+          reportTheme = button.dataset.exportThemeValue;
+          root.querySelectorAll('[data-export-theme-value]').forEach((item) => {
+            item.classList.toggle('is-active', item === button);
+          });
+        });
       });
       [fromInput, toInput].forEach((input) => {
         input.addEventListener('change', () => setScope('custom'));

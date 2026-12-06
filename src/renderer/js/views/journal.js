@@ -21,6 +21,7 @@ import { mascot } from '../mascot.js';
 function matches(entry, filters, categories) {
   if (filters.categoryId !== 'all' && entry.categoryId !== filters.categoryId) return false;
   if (filters.source !== 'all' && entry.source !== filters.source) return false;
+  if (filters.projectId !== 'all' && entry.projectId !== filters.projectId) return false;
   const query = filters.query.trim().toLowerCase();
   if (query) {
     const category = getCategory(categories, entry.categoryId);
@@ -48,6 +49,7 @@ function groupEntries(entries) {
 
 function renderRow(entry, state) {
   const category = getCategory(state.settings?.categories || [], entry.categoryId) || { name: 'Другое', color: 'slate' };
+  const project = state.projects?.find((item) => item.id === entry.projectId);
   return `<div class="journal-row ${categoryClass(category.color)}" data-entry-row="${esc(entry.id)}">
     <div class="journal-time">${formatTime(entry.start)}<span>${formatTime(entry.end)}</span></div>
     <span class="journal-dot"></span>
@@ -55,6 +57,7 @@ function renderRow(entry, state) {
       <button type="button" class="journal-title" data-action="edit-entry" data-entry-id="${esc(entry.id)}">${esc(entry.title)}</button>
       <div class="journal-meta">
         ${entry.app ? `<span>${esc(entry.app)}</span>` : `<span>${esc(sourceLabel(entry.source))}</span>`}
+        ${project ? `<span class="journal-project" style="--project-color:${esc(project.color || 'slate')}">${esc(project.name)}</span>` : ''}
         ${entry.note ? `<span>·</span>${icon('file-text', { size: 11 })}<span>заметка</span>` : ''}
       </div>
     </div>
@@ -96,8 +99,9 @@ export function renderJournal(state) {
     tools
   });
 
-  const filtersActive = Boolean(filters.query || filters.categoryId !== 'all' || filters.source !== 'all');
+  const filtersActive = Boolean(filters.query || filters.categoryId !== 'all' || filters.source !== 'all' || filters.projectId !== 'all');
   const loading = !state.data.loadedKey?.startsWith('journal:') && state.data.loading;
+  const projects = state.projects || [];
   const content = loading
     ? `<div class="journal-group"><div class="journal-group__head"><span class="skeleton" style="width:140px;height:12px"></span></div>
         ${Array.from({ length: 6 }, () => '<div class="journal-row"><span class="skeleton" style="width:40px;height:11px"></span><span></span><span class="skeleton" style="width:60%;height:12px"></span><span></span><span></span><span></span></div>').join('')}</div>`
@@ -137,6 +141,10 @@ export function renderJournal(state) {
           <option value="auto" ${filters.source === 'auto' ? 'selected' : ''}>Автоматически</option>
           <option value="manual" ${filters.source === 'manual' ? 'selected' : ''}>Вручную</option>
           <option value="import" ${filters.source === 'import' ? 'selected' : ''}>Импорт</option>
+        </select>
+        <select data-filter="project" aria-label="Проект">
+          <option value="all">Все проекты</option>
+          ${projects.map((project) => `<option value="${esc(project.id)}" ${filters.projectId === project.id ? 'selected' : ''}>${esc(project.name)}</option>`).join('')}
         </select>
         <select data-filter="range" aria-label="Период">
           <option value="7" ${filters.range === '7' ? 'selected' : ''}>7 дней</option>

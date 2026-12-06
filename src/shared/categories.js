@@ -67,7 +67,10 @@ export const DEFAULT_RULES = Object.freeze([
       'neovim', 'nvim', 'vim', 'emacs', 'sublime text', 'atom', 'terminal',
       'konsole', 'gnome-terminal', 'alacritty', 'kitty', 'wezterm', 'iterm',
       'github', 'gitlab', 'bitbucket', 'stackoverflow', 'stack overflow',
-      'localhost', 'devtools', 'postman', 'insomnia', 'docker', 'kubernetes'
+      'localhost', 'devtools', 'postman', 'insomnia', 'docker', 'kubernetes',
+      'gnome-terminal-server', 'code', 'vscodium', 'zed', 'ptyxis', 'ghostty',
+      'com.mitchellh.ghostty', 'org.gnome.terminal', 'org.gnome.console',
+      'foot', 'kitty', 'wezterm', 'org.wezfurlong.wezterm'
     ],
     categoryId: 'dev',
     enabled: true,
@@ -92,7 +95,9 @@ export const DEFAULT_RULES = Object.freeze([
       'libreoffice', 'openoffice', 'onlyoffice', 'google docs', 'docs.google.com',
       'google sheets', 'google slides', 'notion', 'obsidian', 'logseq', 'evernote',
       'onenote', 'microsoft word', 'ms word', 'microsoft excel', 'microsoft powerpoint',
-      'keynote', 'evince', 'okular', 'zathura', 'acrobat', 'pdf', 'документ'
+      'keynote', 'evince', 'okular', 'zathura', 'acrobat', 'pdf', 'документ',
+      'org.gnome.evince', 'gnome-text-editor', 'org.gnome.texteditor', 'gedit',
+      'org.gnome.nautilus', 'nautilus', 'dolphin', 'org.kde.dolphin', 'files'
     ],
     categoryId: 'documents',
     enabled: true,
@@ -161,9 +166,44 @@ export function sanitizePatterns(value) {
     if (!pattern || seen.has(pattern)) continue;
     seen.add(pattern);
     out.push(pattern);
-    if (out.length >= 12) break;
+    if (out.length >= 20) break;
   }
   return out;
+}
+
+export function tryRegexPattern(pattern) {
+  try {
+    const source = String(pattern || '').trim().toLowerCase();
+    if (!source) return null;
+    if (/^[a-zа-яё0-9\s]+$/i.test(source)) return null;
+    if (source.length > 60) return null;
+    const re = new RegExp(source, 'i');
+    if (re.source.includes('(') && !re.source.includes(')')) return null;
+    return re;
+  } catch {
+    return null;
+  }
+}
+
+export function patternMatches(pattern, target, mode = 'auto') {
+  const haystack = String(target || '');
+  if (mode === 'regex') {
+    try {
+      return new RegExp(pattern, 'i').test(haystack);
+    } catch {
+      return false;
+    }
+  }
+  if (mode === 'substring') {
+    return haystack.toLowerCase().includes(String(pattern || '').toLowerCase());
+  }
+  const regex = tryRegexPattern(pattern);
+  try {
+    if (regex) return regex.test(haystack);
+    return haystack.toLowerCase().includes(String(pattern || '').toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 export function validateCategories(input) {
@@ -206,7 +246,7 @@ export function validateRules(input, categories) {
     const patterns = sanitizePatterns(item.patterns);
     if (!patterns.length) continue;
     const categoryId = ids.has(item.categoryId) ? item.categoryId : 'other';
-    const field = ['any', 'title', 'app'].includes(item.field) ? item.field : 'any';
+    const field = ['any', 'title', 'app', 'class'].includes(item.field) ? item.field : 'any';
     seen.add(id);
     out.push({
       id,
@@ -221,19 +261,22 @@ export function validateRules(input, categories) {
   return out;
 }
 
-export function matchesRule(rule, title, app) {
+export function matchesRule(rule, title, app, className = '') {
   if (!rule || rule.enabled === false) return false;
   const haystack = rule.field === 'title'
     ? String(title || '').toLowerCase()
     : rule.field === 'app'
       ? String(app || '').toLowerCase()
-      : `${title || ''} ${app || ''}`.toLowerCase();
-  return rule.patterns.some((pattern) => haystack.includes(pattern));
+      : rule.field === 'class'
+        ? String(className || '').toLowerCase()
+        : `${title || ''} ${app || ''} ${className || ''}`.toLowerCase();
+  const mode = rule.matchMode === 'regex' ? 'regex' : rule.matchMode === 'substring' ? 'substring' : 'auto';
+  return rule.patterns.some((pattern) => patternMatches(pattern, haystack, mode));
 }
 
-export function inferCategory(categories, rules, { title = '', app = '' } = {}) {
+export function inferCategory(categories, rules, { title = '', app = '', className = '' } = {}) {
   for (const rule of rules || []) {
-    if (matchesRule(rule, title, app)) {
+    if (matchesRule(rule, title, app, className)) {
       if (categories.some((category) => category.id === rule.categoryId)) return rule.categoryId;
     }
   }

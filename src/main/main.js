@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { APP_HOST, APP_ID, APP_PROTOCOL } from '../shared/constants.js';
 import { diffCalendarDays, endOfDayMs, isValidDayKey, startOfDayMs, toDayKey } from '../shared/date.js';
 import { formatDuration } from '../shared/format.js';
-import { validateCategories } from '../shared/categories.js';
+import { inferCategory, matchesRule, validateCategories } from '../shared/categories.js';
 import { AtspiWatcher } from './atspi-watcher.js';
 import { ExportService, FORMATS } from './exporter.js';
 import { FocusService } from './focus.js';
@@ -33,6 +33,7 @@ import { ScheduleStore } from './schedule.js';
 import { SettingsStore } from './settings.js';
 import { SqliteEntryStore } from './sqlite-store.js';
 import { Tracker } from './tracker.js';
+import { UpdateService } from './updater.js';
 import { WindowProvider } from './window-provider.js';
 
 const isSmoke = process.argv.some((arg) => arg.startsWith('--smoke='));
@@ -105,6 +106,7 @@ let provider = null;
 let atspiWatcher = null;
 let focusService = null;
 let exportService = null;
+let updateService = null;
 let currentSettings = null;
 let shortcutRegistered = false;
 let isQuitting = false;
@@ -963,6 +965,45 @@ function registerIpc() {
     return tracker.status();
   });
 
+  handle('tracking:test-window', async (payload) => {
+    const data = payload && typeof payload === 'object' ? payload : {};
+    const patterns = Array.isArray(data.patterns) ? data.patterns.map(String) : [];
+    const matchMode = data.matchMode === 'regex' ? 'regex' : 'substring';
+    const field = ['any', 'title', 'app', 'class'].includes(data.field) ? data.field : 'any';
+    const title = typeof data.title === 'string' ? data.title.slice(0, 400) : '';
+    const app = typeof data.app === 'string' ? data.app.slice(0, 120) : '';
+    const className = typeof data.className === 'string' ? data.className.slice(0, 120) : '';
+    if (!patterns.length) throw new Error('Укажите хотя бы один шаблон');
+    const rule = {
+      id: 'test',
+      field,
+      patterns,
+      matchMode,
+      categoryId: data.categoryId || 'other',
+      enabled: true,
+      builtin: false
+    };
+    const matched = matchesRule(rule, title, app, className);
+    const categories = currentSettings.categories || [];
+    const categoryId = matched ? rule.categoryId : inferCategory(categories, currentSettings.rules || [], { title, app, className });
+    const category = categories.find((item) => item.id === categoryId) || null;
+    return {
+      matched,
+      category: category ? { id: category.id, name: category.name, color: category.color } : null,
+      fields: { title, app, className }
+    };
+  });
+
+  handle('tracking:current-window', async () => {
+    const sample = await provider.sample();
+    if (!sample) return null;
+    return {
+      app: sample.app || '',
+      title: sample.title || '',
+      className: sample.className || ''
+    };
+  });
+
   handle('focus:get', async () => focusService.get());
 
   handle('focus:start', async (payload) => {
@@ -990,7 +1031,10 @@ function registerIpc() {
       format,
       fromKey: range.fromKey,
       toKey: range.toKey,
-      scopeLabel: typeof data.scopeLabel === 'string' ? data.scopeLabel.slice(0, 120) : ''
+      scopeLabel: typeof data.scopeLabel === 'string' ? data.scopeLabel.slice(0, 120) : '',
+      // eslint-disable-next-line no-useless-escape
+      projectId: typeof data.projectId === 'string' && data.projectId.length <= 80 ? data.projectId : '',
+      theme: data.theme === 'dark' ? 'dark' : 'light'
     });
     if (result?.path) allowedPaths.add(path.resolve(result.path));
     return result;
@@ -1080,6 +1124,33 @@ function registerIpc() {
     tracker.tick().catch(() => {});
     return { ok: true };
   });
+
+  handle('data:backup-now-automatic', async () => {
+    const result = await runAutomaticBackup(true);
+    if (!result) throw new Error('Не удалось создать автоматическую копию');
+    allowedPaths.add(path.resolve(result.path));
+    return result;
+  });
+
+  handle('update:check', async () => {
+    if (!updateService) return { ok: false, message: 'Обновления недоступны' };
+    await updateService.check();
+    return updateService.get();
+  });
+
+  handle('update:download', async () => {
+    if (!updateService) return { ok: false, message: 'Обновления недоступны' };
+    await updateService.download();
+    return updateService.get();
+  });
+
+  handle('update:install', async () => {
+    if (!updateService) return { ok: false, message: 'Обновления недоступны' };
+    await updateService.install();
+    return { ok: true };
+  });
+
+  handle('update:status', async () => updateService?.get() || { ok: true });
 
   handle('system:reveal', async (target) => {
     const resolved = path.resolve(asString(target, 'путь', 4000));
@@ -1262,12 +1333,21 @@ async function startServices() {
     dataDir
   });
 
+  updateService = new UpdateService({ app, logger });
+  updateService.setBroadcast(broadcast);
+  updateService.configure();
+
   registerIpc();
   await integrationStatus(true);
   registerShortcut(settings);
   createTray();
   await createWindow();
   if (!isSmoke) {
+    if (settings.updates?.checkOnStart && !settings.updates?.autoInstall) {
+      setTimeout(() => {
+        updateService?.check().catch((error) => logger?.warn('Автопроверка обновлений', error));
+      }, 4000);
+    }
     try {
       await gnome.reconcileAutostart(currentSettings, appInfo());
     } catch (error) {
@@ -1311,8 +1391,86 @@ async function startServices() {
     updateTrayTooltip();
   }, 10_000));
 
+  scheduleAutomaticBackups();
+
   tracker.tick().catch(() => {});
   logger.info('Biblioteka готова', { dataDir });
+}
+
+function automaticBackupIntervalMs(interval) {
+  if (interval === 'daily') return 24 * 60 * 60_000;
+  if (interval === 'monthly') return 30 * 24 * 60 * 60_000;
+  return 7 * 24 * 60 * 60_000;
+}
+
+function automaticBackupNextRun(interval) {
+  const now = Date.now();
+  const ms = automaticBackupIntervalMs(interval);
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  if (interval === 'daily') return startOfToday.getTime() + 24 * 60 * 60_000;
+  if (interval === 'weekly') {
+    const day = (new Date(now).getDay() + 6) % 7;
+    const offset = day === 6 ? 0 : 6 - day;
+    return startOfToday.getTime() + (offset + 1) * 24 * 60 * 60_000;
+  }
+  const month = new Date(now);
+  month.setDate(1);
+  month.setHours(0, 0, 0, 0);
+  month.setMonth(month.getMonth() + 1);
+  return month.getTime();
+}
+
+let automaticBackupTimer = null;
+
+async function runAutomaticBackup(force = false) {
+  if (!exportService || isSmoke) return null;
+  const settings = settingsStore.get();
+  const enabled = Boolean(settings.backups?.enabled);
+  if (!enabled && !force) return null;
+  const now = Date.now();
+  if (!force) {
+    const rangeMs = automaticBackupIntervalMs(settings.backups?.interval);
+    const lastAt = await lastSeenBackupAt();
+    const shouldRun = !lastAt || (now - lastAt) >= rangeMs;
+    if (!shouldRun) return null;
+  }
+  try {
+    const result = await exportService.createAutomaticBackup();
+    await exportService.pruneAutomaticBackups(settings.backups?.retention || 7);
+    const lastLog = path.join(dataDir, 'autobackup-last.json');
+    await fs.writeFile(lastLog, JSON.stringify({ at: now, file: result.filename }, null, 2), { mode: 0o600 });
+    logger?.info('Автоматическая копия создана', { file: result.filename });
+    if (!force) broadcastToast('success', 'Автоматическая копия создана');
+    return result;
+  } catch (error) {
+    logger?.warn('Не удалось создать автоматическую копию', error);
+    return null;
+  }
+}
+
+async function lastSeenBackupAt() {
+  try {
+    const raw = await fs.readFile(path.join(dataDir, 'autobackup-last.json'), 'utf8');
+    const data = JSON.parse(raw);
+    return Number(data.at) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function scheduleAutomaticBackups() {
+  clearTimeout(automaticBackupTimer);
+  const tick = async () => {
+    try {
+      await runAutomaticBackup();
+    } catch (error) {
+      logger?.warn('Ошибка планировщика автоматических копий', error);
+    }
+    const intervalMs = automaticBackupIntervalMs(currentSettings?.backups?.interval || 'weekly');
+    automaticBackupTimer = setTimeout(tick, Math.min(intervalMs, 24 * 60 * 60_000));
+  };
+  automaticBackupTimer = setTimeout(tick, 3 * 60_000);
 }
 
 function quitApp() {

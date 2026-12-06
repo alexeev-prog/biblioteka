@@ -1,8 +1,9 @@
 {
   "name": "biblioteka",
   "productName": "Biblioteka",
-  "version": "3.0.0",
-  "description": "Локальный дневник работы: лента дня, статистика, расписание и выгрузки",
+  "version": "4.0.0",
+  "description": "Локальный дневник работы: лента дня, статистика, проекты, расписание и выгрузки",
+  "homepage": "https://github.com/alexeev-prog/biblioteka",
   "type": "module",
   "main": "src/main/main.js",
   "author": "Alexeev Bronislav",
@@ -17,10 +18,14 @@
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "pack": "electron-builder --dir",
-    "demo": "node scripts/seed-demo.mjs"
+    "demo": "node scripts/seed-demo.mjs",
+    "release:linux": "electron-builder --linux --publish never"
   },
   "devDependencies": {
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

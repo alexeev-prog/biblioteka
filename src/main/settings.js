@@ -28,7 +28,9 @@ export function buildDefaultSettings() {
       zoom: 100,
       timelineZoom: 88,
       dayMode: 'timeline',
-      accent: 'green'
+      accent: 'green',
+      showNotes: true,
+      density: 'comfortable'
     },
     onboarding: {
       done: false
@@ -60,9 +62,19 @@ export function buildDefaultSettings() {
     focus: {
       defaultMinutes: 25
     },
+    updates: {
+      checkOnStart: true,
+      autoInstall: false
+    },
+    backups: {
+      enabled: false,
+      interval: 'weekly',
+      retention: 7
+    },
     export: {
       format: 'report-md',
-      scope: 'week'
+      scope: 'week',
+      theme: 'light'
     },
     categories: cloneDefaultCategories(),
     rules: cloneDefaultRules()
@@ -81,6 +93,8 @@ export function normalizeSettings(raw) {
   const window = source.window && typeof source.window === 'object' ? source.window : {};
   const ui = source.ui && typeof source.ui === 'object' ? source.ui : {};
   const focus = source.focus && typeof source.focus === 'object' ? source.focus : {};
+  const updates = source.updates && typeof source.updates === 'object' ? source.updates : {};
+  const backups = source.backups && typeof source.backups === 'object' ? source.backups : {};
   const exportPrefs = source.export && typeof source.export === 'object' ? source.export : {};
   const onboarding = source.onboarding && typeof source.onboarding === 'object' ? source.onboarding : {};
 
@@ -90,9 +104,23 @@ export function normalizeSettings(raw) {
     ? exportPrefs.format
     : defaults.export.format;
   let scope = ['day', 'week', 'month', 'range'].includes(exportPrefs.scope) ? exportPrefs.scope : defaults.export.scope;
+  const exportTheme = ['light', 'dark'].includes(exportPrefs.theme) ? exportPrefs.theme : defaults.export.theme;
   const shortcut = typeof startup.shortcut === 'string'
     ? startup.shortcut.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64)
     : defaults.startup.shortcut;
+
+  const updatesNormalized = {
+    checkOnStart: bool(updates.checkOnStart, defaults.updates.checkOnStart),
+    autoInstall: bool(updates.autoInstall, defaults.updates.autoInstall)
+  };
+  const backupsInterval = ['daily', 'weekly', 'monthly'].includes(backups.interval)
+    ? backups.interval
+    : defaults.backups.interval;
+  const backupsNormalized = {
+    enabled: bool(backups.enabled, defaults.backups.enabled),
+    interval: backupsInterval,
+    retention: clampNumber(backups.retention, 1, 60, defaults.backups.retention)
+  };
 
   const autostart = bool(startup.autostart, false);
   const closeToTray = bool(startup.closeToTray, false) || autostart;
@@ -103,7 +131,9 @@ export function normalizeSettings(raw) {
       zoom: clampNumber(ui.zoom, 80, 160, 100),
       timelineZoom: clampNumber(ui.timelineZoom, 64, 128, 88),
       dayMode: ['timeline', 'list'].includes(ui.dayMode) ? ui.dayMode : 'timeline',
-      accent: normalizeAccent(ui.accent)
+      accent: normalizeAccent(ui.accent),
+      showNotes: bool(ui.showNotes, true),
+      density: ['comfortable', 'compact', 'cozy'].includes(ui.density) ? ui.density : 'comfortable'
     },
     createdAt: Number.isFinite(Number(source.createdAt)) ? Number(source.createdAt) : defaults.createdAt,
     onboarding: {
@@ -136,7 +166,9 @@ export function normalizeSettings(raw) {
     focus: {
       defaultMinutes: clampNumber(focus.defaultMinutes, 5, 180, 25)
     },
-    export: { format, scope },
+    updates: updatesNormalized,
+    backups: backupsNormalized,
+    export: { format, scope, theme: exportTheme },
     categories,
     rules
   };
@@ -194,7 +226,7 @@ export class SettingsStore {
     return this._enqueue(async () => {
       if (!partial || typeof partial !== 'object') throw new Error('Некорректные настройки');
       const next = structuredClone(this.data);
-      const sections = ['ui', 'tracking', 'notifications', 'startup', 'window', 'focus', 'onboarding', 'export'];
+      const sections = ['ui', 'tracking', 'notifications', 'startup', 'window', 'focus', 'onboarding', 'export', 'updates', 'backups'];
       for (const section of sections) {
         if (partial[section] && typeof partial[section] === 'object') {
           next[section] = { ...next[section], ...partial[section] };

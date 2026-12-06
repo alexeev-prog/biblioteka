@@ -1,158 +1,192 @@
-# biblioteka 3.0
+# Biblioteka 4.0
 
-**Biblioteka 3.0** — локальный дневник работы для Linux, macOS и Windows. Он собирает ленту дня по активным окнам, считает статистику, помогает удерживать фокус, хранит расписание и выгружает отчёты. Данные остаются на компьютере: нет аккаунта, облака и телеметрии.
+**Biblioteka** is a private, offline-first work journal for Linux, macOS and Windows. It turns your active windows into an honest timeline of your day, measures focus and distractions, ties time to projects and goals, keeps a schedule and exports clean reports. Your data never leaves your computer: no account, no cloud, no telemetry.
 
-Приложение построено на Electron без React и тяжёлых UI-фреймворков: ванильные ES-модули, собственные компоненты, CSS-переменные и системные API. Версия 3.0 добавляет Activity Intelligence, проекты и планирование, SQLite-хранилище, обучение автокатегорий и вкладку «План».
+Built on Electron with vanilla ES modules and CSS variables — no React, no heavy UI frameworks.
 
-## Возможности
+## Features
 
-- **Лента дня** — записи по времени с категориями, приложениями и метками занятия (код, встреча, почта, чтение, видео и т. д.). Сверху — компактная полоса активностей. Короткие блоки показывают две строки текста, а полное описание доступно во всплывающей подсказке.
-- **Масштаб ленты** — 64–128 px на час, кнопки `−`/`+` и сохранение позиции при изменении масштаба. Для плотных дней есть режим «Список».
-- **Лента и активности** — клик по записи открывает редактор, клик по пустому часу — быструю запись.
-- **Activity Intelligence** — известные приложения и сайты автоматически получают категорию, человекочитаемое название и тип занятия. Исправление категории запоминается локально и применяется к похожим окнам.
-- **Проекты и цели** — привязка записей к проектам, недельные и дневные цели, прогресс, дедлайны и цветовые карточки.
-- **План и факт** — блоки времени на неделю, фактические пересечения с записями и вкладка «План» для планирования без облака.
-- **Автоматическая запись** — активное окно, простой по вводу, объединение переключений в осмысленные отрезки.
-- **Ручные задачи** — таймер для встреч, чтения и работы без окон.
-- **Статистика** — периоды 7/30/90 дней и произвольный диапазон, разбивка по категориям, дням, часам и приложениям, фокус и отвлечения.
-- **Инсайты** — «Пульс недели»: тепловая карта по дням и часам, личный ритм, серия активных дней, главная тема и небольшие эксперименты на следующую неделю.
-- **Расписание** — события, повторения (день/неделя/месяц), напоминания и `.ics`-экспорт.
-- **Режим фокуса** — таймер 25/45/60/90 минут или без ограничения, счётчик переключений.
-- **Журнал** — поиск, фильтры по категории/источнику/периоду, редактирование и удаление с отменой.
-- **Выгрузка** — CSV, Markdown, HTML, PDF, резервная копия JSON и календарь `.ics`.
-- **Темы и акценты** — системная, светлая и тёмная темы, четыре акцентных цвета и плавные переходы между состояниями; минималистичный интерфейс с крупными спокойными карточками.
-- **Масштаб интерфейса** — 80–160%: кнопки, текст и отступы остаются согласованными, без наложений. Масштаб применяется и после перезапуска.
-- **Быстрые действия** — `Ctrl+K`: новая запись, задача, фокус, переходы по разделам, тема, пауза записи и повторное знакомство.
-- **Онбординг** — шесть шагов: локальность, итоги дня, отвлечения, запись, планирование и быстрые действия. Его можно пройти заново из «Настроек».
-- **Маскот** — анимированное облачко с листиком и настроениями: парит, моргает, машет руками, шевелит листиком и реагирует на контекст; уважает `prefers-reduced-motion`.
-- **GNOME** — синхронизация темы, автозапуск, ярлык в меню приложений, уведомления и расширение GNOME Shell для чтения активного окна на Wayland.
-- **Фоновый режим** — трей с быстрыми действиями, глобальное сочетание клавиш и защита от потери окна; состояние трея и сочетания видно в настройках.
-- **SQLite** — записи, проекты, цели и блоки времени хранятся в локальной базе `biblioteka.db`; старые JSON-записи переносятся при первом запуске. Резервные копии включают проекты, цели и план.
-- **Локальность** — атомарная запись, повреждённые файлы отправляются в карантин, резервные копии создаются вручную.
+- **Automatic timeline** — active windows become color-coded blocks with apps, categories and activity types (code, meeting, mail, reading, video, chat…). Short blocks stay readable, tooltips show the full description.
+- **Timeline modes** — zoom 64–128 px per hour with `−`/`+` buttons, or a dense list view for busy days.
+- **Activity Intelligence** — hundreds of known apps and sites get a readable name, category and activity type automatically. Fixing a category once is remembered locally and applied to similar windows.
+- **Custom rules** — words, regular expressions and window classes. Scope a rule to the window title, app or window class, toggle it on/off and test it against a live sample window (eyedropper-style: grab the current active window and see what matches).
+- **Projects & goals** — link entries to projects, set daily and weekly goals, watch progress, deadlines and colored cards.
+- **Plan vs. fact** — block your week in the Plan tab, then see how your recorded time actually overlaps with the plan.
+- **Statistics** — 7/30/90 days, custom range, and a full-year view with a year heatmap. Breakdowns by category, day, hour, app and **project**, plus focus and distraction metrics.
+- **Insights** — weekly pulse (a 7×24 heatmap), your rhythm, active-day streaks, the main theme and small experiments for next week.
+- **Schedule** — events with daily/weekly/monthly recurrence, local reminders and `.ics` export.
+- **Focus mode** — 25/45/60/90-minute timer or open-ended, with a switch counter.
+- **Journal** — search, filters by category / source / project / period, editing and deletion with undo.
+- **Export** — CSV, Markdown, HTML and PDF reports (light **or dark** theme), JSON backups and `.ics` calendars.
+- **Backups** — manual backup anytime, plus scheduled **automatic backups** (daily/weekly/monthly) with configurable retention and rotation.
+- **Auto-updates** — optional checks against GitHub Releases on start; download and install with one click. Never forced.
+- **Themes & accents** — system, light and dark themes, four accent colors, smooth transitions.
+- **UI scale** — 80–160% zoom, applied to the whole interface and remembered across restarts.
+- **Fast actions** — `Ctrl+K`: new entry, task, focus, navigation, theme, pause recording and more.
+- **Onboarding** — six steps: privacy, your day, distractions, recording, planning and shortcuts.
+- **Mascot** — an animated cloud with a leaf that reacts to context and respects `prefers-reduced-motion`.
+- **GNOME integration** — system theme sync, autostart, app menu entry, notifications and a GNOME Shell extension for reading the active window on Wayland.
+- **Background mode** — tray with quick actions, a global shortcut and protection from accidentally losing the window.
+- **SQLite storage** — entries, projects, goals and time blocks live in a local `biblioteka.db`; old JSON days are migrated automatically. Backups include everything.
 
-## Запуск
+## Installation
 
-Требуется Node.js 20+ и npm.
+### From GitHub Releases
+
+Download the latest `.deb` or `.AppImage` from the [Releases page](https://github.com/alexeev-prog/biblioteka/releases). Windows and macOS installers are in development.
+
+```bash
+# Debian / Ubuntu / Mint
+sudo apt install ./biblioteka_4.0.0_amd64.deb
+
+# AppImage
+chmod +x Biblioteka-4.0.0.AppImage
+./Biblioteka-4.0.0.AppImage
+```
+
+### From source
+
+Requires Node.js 20+ and npm.
 
 ```bash
 npm install
 npm start
 ```
 
-Демонстрационные данные (не затрагивают ваш профиль):
+Demo data (does not touch your profile):
 
 ```bash
 node scripts/seed-demo.mjs --out /tmp/biblioteka-demo
 BIBLIOTEKA_DATA_DIR=/tmp/biblioteka-demo npm start
 ```
 
-Проверка интерфейса и скриншоты (Linux с графической сессией):
+UI smoke test and screenshots (Linux with a graphical session):
 
 ```bash
 node scripts/seed-demo.mjs --out /tmp/biblioteka-demo
 BIBLIOTEKA_DATA_DIR=/tmp/biblioteka-demo npx electron . --smoke=/tmp/biblioteka-shots
 ```
 
-## Сборка
+## Building
 
 ```bash
-npm run icons        # перегенерировать PNG/ICO из встроенного скрипта
-npm run pack         # распакованная сборка
+npm run icons        # regenerate PNG/ICO from the built-in script
+npm run pack         # unpacked build
 npm run dist:linux   # AppImage + deb
 npm run dist:win     # NSIS
 npm run dist:mac     # DMG
 ```
 
-Конфигурация упаковки — `electron-builder.yml`. Linux-иконки лежат в `assets/icons`, Windows-иконка — `assets/icon.ico`.
+Packaging config lives in `electron-builder.yml`. Linux icons are in `assets/icons`, Windows icon is `assets/icon.ico`.
 
-## Где лежат данные
+Releasing a new version:
 
-| Платформа | Путь |
+```bash
+npm version 4.0.1
+git push --tags
+```
+
+The CI workflow builds and publishes AppImage, deb and `latest-linux.yml` to GitHub Releases on `v*` tags; the app finds those releases automatically for auto-updates.
+
+## Where your data lives
+
+| Platform | Path |
 | --- | --- |
 | Linux | `~/.config/biblioteka` |
 | Windows | `%APPDATA%\biblioteka` |
 | macOS | `~/Library/Application Support/biblioteka` |
 
-Переопределить каталог можно переменной `BIBLIOTEKA_DATA_DIR`. Внутри:
+Override with `BIBLIOTEKA_DATA_DIR`. Inside:
 
 ```text
 biblioteka/
-  settings.json        настройки, категории, правила
-  schedule.json        события расписания
-  reminders-fired.json отметки отправленных напоминаний
-  biblioteka.db        SQLite: записи, проекты, цели, блоки и обучение
-  days/YYYY-MM-DD.json старые JSON-записи (переносятся автоматически)
-  logs/main.log        журнал приложения
+  settings.json        settings, categories, rules
+  schedule.json        schedule events
+  reminders-fired.json sent reminder marks
+  biblioteka.db        SQLite: entries, projects, goals, blocks, learning
+  backup/autobackup-*.json  automatic backups (rotation by settings)
+  days/YYYY-MM-DD.json old JSON entries (migrated automatically)
+  logs/main.log        app log
 ```
 
-Основное хранилище — SQLite. При первом запуске версия 3 переносит записи из каталога `days/` в базу; JSON-файлы остаются как резервная копия и не удаляются автоматически.
+Files are written atomically (temp file + rename). If something is corrupted, the file is quarantined as `*.corrupt-*` and the app keeps working.
 
-Файлы пишутся атомарно (временный файл + rename). При повреждении день или настройки сохраняются рядом как `*.corrupt-*`, а приложение продолжает работать.
+## How recording works
 
-## Как работает запись
+Every 20 seconds (configurable) Biblioteka checks input idle time and the active window. Active segments are merged; switching app or category closes the current block and starts a new one. After a few minutes of no input, recording pauses. A manual task suspends automatic recording so time is not counted twice.
 
-Раз в 20 секунд (настраивается) приложение проверяет простой по вводу и активное окно. Активные отрезки объединяются, при смене приложения или категории создаётся новая запись. После нескольких минут без ввода запись останавливается. Ручная задача приостанавливает автоматическую запись, чтобы не учитывать время дважды.
+Active-window sources:
 
-Источники активного окна:
-
-| Среда | Способ |
+| Environment | Method |
 | --- | --- |
-| GNOME Wayland | расширение `biblioteka@local` через локальный D-Bus или AT-SPI |
+| GNOME Wayland | `biblioteka@local` extension via local D-Bus, or AT-SPI |
 | X11 | `xprop` |
 | Sway | `swaymsg` IPC |
 | Hyprland | `hyprctl` |
 | KDE Wayland | `kdotool` |
-| macOS | System Events (`osascript`, может потребовать разрешение) |
-| Windows | PowerShell + Win32 API: имя процесса и заголовок активного окна |
+| macOS | System Events (`osascript`, may need permission) |
+| Windows | PowerShell + Win32 API: process name and active-window title |
 
-В GNOME основной источник — расширение `biblioteka@local`: оно получает активное окно от Shell и видит все приложения, включая VS Code, Firefox, Telegram и Electron-приложения. После установки расширения нужно один раз выйти из сеанса и войти снова — GNOME загружает новые расширения только при входе. До этого можно пользоваться источником «GNOME (AT-SPI)»: он запускает локальный `gjs`-процесс и слушает события доступности. AT-SPI не требует перезапуска сеанса, но видит только приложения, которые публикуют своё окно в шине доступности, и первое название появляется после смены активного окна.
+On GNOME, the preferred source is the `biblioteka@local` extension: it asks the shell for the focused window and sees every app (VS Code, Firefox, Telegram, Electron apps…). After installing the extension, log out and back in once — GNOME only loads new extensions at login. Until then, the GNOME (AT-SPI) source works without a session restart but only sees apps that publish their window on the accessibility bus, and the first name appears after a window switch.
 
-Если источник недоступен, Biblioteka всё равно фиксирует активное время как «Работа за компьютером», а задачи можно добавлять вручную. Для AT-SPI нужен пакет `gjs` и включённая шина доступности (в GNOME она включена по умолчанию). В настройках видно текущий источник и причину недоступности.
+If no source is available, Biblioteka still records active time as "Working at the computer", and you can add manual tasks. For AT-SPI you need the `gjs` package and the accessibility bus enabled (on by default in GNOME). The current source and the reason it is unavailable are shown in Settings.
 
-### Расширение GNOME
+### GNOME extension
 
-В «Настройках → Интеграция с системой» нажмите «Установить» рядом с расширением GNOME. Приложение скопирует расширение в `~/.local/share/gnome-shell/extensions/biblioteka@local/` и попробует включить его через `gnome-extensions enable`. На GNOME Wayland после первой установки может понадобиться выйти из системы и войти снова. Расширение только отдаёт название и класс активного окна по локальному D-Bus; наружу ничего не передаётся.
+In Settings → System integration, click Install next to the GNOME extension. The app copies the extension to `~/.local/share/gnome-shell/extensions/biblioteka@local/` and tries to enable it via `gnome-extensions enable`. On GNOME Wayland a logout/login may be required after the first install. The extension only serves the active window name/class over local D-Bus — nothing leaves the machine.
 
-### Фоновый режим
+### Background mode
 
-На GNOME панель трея может быть скрыта. Чтобы не потерять окно, фоновый режим опирается на глобальное сочетание клавиш (`Ctrl+Shift+B` по умолчанию) и/или индикатор трея. Если сочетание не зарегистрировано, приложение не будет молча скрываться: окно закроется, а запись остановится. Автозапуск включает фоновый режим и стартует приложение свёрнутым.
+On GNOME the tray panel may be hidden. Background mode relies on the global shortcut (`Ctrl+Shift+B` by default) and/or the tray indicator. If the shortcut is not registered, the app will not silently hide: the window closes and recording stops. Autostart enables background mode and starts the app minimized.
 
-## Приватность
+## Rules and smart detection
 
-- Нет сетевых запросов, аккаунтов и синхронизации.
-- Заголовки окон можно не сохранять: настройка «Сохранять заголовки окон» оставит только приложение и время.
-- Уведомления и напоминания обрабатываются локально.
-- PDF и отчёты формируются локально через встроенный рендерер Electron.
+Rules decide which windows belong to which category. Each rule has:
 
-## Горячие клавиши
+- **Patterns** — comma-separated words (case-insensitive substring match) or regular expressions.
+- **Match mode** — words/substrings or explicit regex. Regex patterns are also auto-detected when you type something like `^git|\[BIL\].*`.
+- **Scope** — anywhere, title only, app only, or **window class only** (e.g. `code`, `firefox`, `org.gnome.Nautilus`).
+- **Live test** — fill in app/class/title manually or grab the current active window and press Check to see whether the rule matches and which category it would choose.
 
-| Действие | Клавиши |
+The built-in rules cover YouTube, Telegram, VS Code, Figma, LibreOffice, mail clients, meetings and more; you can add your own or disable the defaults.
+
+## Privacy
+
+- No network requests, accounts or sync — the only optional network call is the update check against GitHub Releases.
+- Window titles can be switched off in settings (only app + time are kept).
+- Notifications and reminders are processed locally.
+- Reports and PDFs are generated locally by the embedded Electron renderer.
+
+## Keyboard shortcuts
+
+| Action | Keys |
 | --- | --- |
-| Быстрые действия | `Ctrl+K` |
-| Новая запись | `Ctrl+N` |
-| Настройки | `Ctrl+,` |
-| День / неделя / статистика | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` |
-| Расписание / журнал | `Ctrl+4` / `Ctrl+5` |
-| Инсайты | `Ctrl+6` |
-| План | `Ctrl+7` |
-| Режим фокуса | `Ctrl+Shift+F` |
-| Следующий / предыдущий период | `←` / `→` |
-| Сегодня | `T` |
-| Поиск в журнале | `Ctrl+F` |
-| Масштаб интерфейса | `Ctrl +` / `Ctrl −` / `Ctrl 0` |
+| Quick actions | `Ctrl+K` |
+| New entry | `Ctrl+N` |
+| Settings | `Ctrl+,` |
+| Day / week / stats | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` |
+| Schedule / journal | `Ctrl+4` / `Ctrl+5` |
+| Insights | `Ctrl+6` |
+| Plan | `Ctrl+7` |
+| Focus mode | `Ctrl+Shift+F` |
+| Previous / next period | `←` / `→` |
+| Today | `T` |
+| Search in journal | `Ctrl+F` |
+| UI scale | `Ctrl +` / `Ctrl −` / `Ctrl 0` |
 
-## Структура проекта
+## Project structure
 
 ```text
 src/
-  main/            Electron main: окно, IPC, трей, трекер, хранилище, экспорт
+  main/            Electron main: window, IPC, tray, tracker, storage, export
     main.js
     preload.cjs
     tracker.js
     window-provider.js
-    atspi-watcher.js  обёртка над gjs-помощником AT-SPI
+    updater.js       GitHub Releases auto-update service
+    atspi-watcher.js wrapper over the gjs AT-SPI helper
     helpers/atspi-active-window.js
-    sqlite-store.js   SQLite-хранилище и миграция JSON
+    sqlite-store.js   SQLite storage and JSON migration
     store.js
     settings.js
     schedule.js
@@ -161,58 +195,54 @@ src/
     exporter.js
     gnome.js
     smoke.js
-  shared/          чистые модули: даты, статистика, повторения, отчёты, валидация,
-                   activity.js — человекочитаемые занятия и автокатегории
-                   theme.js — акцентные темы
-                   projects.js — проекты, цели и блоки времени
-  renderer/        ванильный UI: HTML, CSS-переменные, ES-модули
-    js/components/  (включая command-palette.js)
-    js/views/       (день, план, инсайты)
+  shared/          pure modules: dates, stats, recurrence, reports, validation,
+                   activity.js — human-readable activities and auto categories
+                   theme.js — accent themes
+                   projects.js — projects, goals and time blocks
+  renderer/        vanilla UI: HTML, CSS variables, ES modules
+    js/components/
     js/views/
     styles/
-    assets/fonts/  Inter (SIL OFL)
-  gnome-extension/ расширение GNOME Shell
-scripts/           генератор иконок и демо-данные
-test/              node:test для общей логики и хранилища
+  gnome-extension/ GNOME Shell extension
+scripts/           icon generator and demo data
+test/              node:test for shared logic and storage
+index.html         project landing page
 ```
 
-Слой `shared` не импортирует Electron и покрыт тестами. Main-процесс общается с рендерером только через узкий preload-мост; `nodeIntegration` выключен, включены `contextIsolation` и `sandbox`. Интерфейс загружается по привилегированной схеме `app://` с CSP.
+The `shared` layer never imports Electron and is covered by tests. The main process talks to the renderer only through a narrow preload bridge; `nodeIntegration` is off, `contextIsolation` and `sandbox` are on. The UI is served from the privileged `app://` scheme with a strict CSP.
 
-## Тесты
+## Tests
 
 ```bash
 npm test
 ```
 
-Проверяются календарные вычисления и переходы через полночь, форматирование, статистика (включая пересечения и клиппинг), повторяющиеся события, CSV/ICS/HTML-отчёты, атомарная запись, SQLite-миграция, проекты, цели, блоки времени, классификация активностей, автокатегории и парсер Windows-провайдера. Всего 32 теста.
-
-## Онбординг и быстрые действия
-
-Знакомство состоит из шести шагов: локальность, вчерашний день, отвлечения, запись, планирование и быстрые действия. На шаге планирования показывается связка «проект → цель → блок времени». На первом шаге можно сразу включить локальную обработку. Пройти знакомство повторно можно в «Настройках → О приложении» или через палитру `Ctrl+K`.
-
-Палитра быстрых действий ищет по названию и подсказке, поддерживает `↑`/`↓`, `Enter` и `Esc`. Через неё доступны новая запись, задача, фокус, статистика, инсайты, расписание, журнал, настройки, экспорт, смена темы, пауза записи и повторный онбординг. На первом шаге знакомства можно выбрать акцентный цвет.
+Covers calendar math and midnight transitions, formatting, statistics (including overlaps and clipping), recurring events, CSV/ICS/HTML reports, atomic writes, SQLite migration, projects, goals, time blocks, activity classification, auto categories and the Windows provider parser.
 
 ## CI
 
-В репозитории есть GitHub Actions workflow `.github/workflows/ci.yml`:
+`.github/workflows/ci.yml`:
 
-- тесты на Ubuntu, macOS и Windows;
-- сборка AppImage и deb на Ubuntu;
-- smoke-проверка интерфейса под Xvfb;
-- загрузка Linux-артефактов в Actions.
+- tests on Ubuntu, macOS and Windows;
+- AppImage + deb build on Ubuntu;
+- UI smoke test under Xvfb;
+- artifact upload for every push/PR;
+- on `v*` tags: publish AppImage, deb and `latest-linux.yml` to GitHub Releases for auto-updates.
 
-## Планирование
+## Onboarding and quick actions
 
-Вкладка **«План»** (`Ctrl+7`) показывает проекты, цели и блоки времени на текущую неделю. Запись можно связать с проектом в редакторе. Для каждого блока считается фактическое пересечение с записями, а цели показывают прогресс по проекту или категории.
+The onboarding has six steps: privacy, yesterday, distractions, recording, planning and shortcuts. The planning step shows the “project → goal → time block” connection. You can restart it from Settings → About or `Ctrl+K`.
 
-## Ограничения
+The quick-actions palette searches by name and hint, supports `↑`/`↓`, `Enter` and `Esc`, and gives access to new entry, task, focus, stats, insights, schedule, journal, settings, export, theme switching, pause recording and restarting onboarding.
 
-- Определение активных окон зависит от рабочего окружения. В GNOME Wayland без расширения работает AT-SPI, но первое название появляется после смены активного окна; для мгновенного определения при старте установите расширение и войдите в систему заново.
-- Названия и категории определяются локальными правилами; незнакомое окно может остаться в «Другом», пока вы не добавите правило или категорию.
-- Тема «Системная» следует теме ОС; при смене темы GNOME интерфейс обновляется автоматически.
-- Режим фокуса не отключает системные уведомления других приложений — только уведомления Biblioteka. Это честное ограничение, не влияющее на запись.
-- Данные одного профиля рассчитаны на одного пользователя; шифрование файлов не выполняется (защита — права вашей учётной записи).
+## Limitations
 
-## Лицензия
+- Active-window detection depends on the desktop environment. On GNOME Wayland without the extension, AT-SPI works but the first title appears after a window switch; install the extension and log in again for instant detection at startup.
+- Names and categories are decided by local rules; an unfamiliar window may stay in "Other" until you add a rule or category.
+- "System" theme follows the OS; on GNOME the UI updates automatically when the theme changes.
+- Focus mode does not mute other apps' system notifications — only Biblioteka's.
+- One profile is meant for one user; files are not encrypted (your account permissions are the protection).
 
-MIT. Шрифт Inter распространяется по SIL Open Font License; текст лицензии — `src/renderer/assets/fonts/LICENSE-Inter.txt`.
+## License
+
+MIT. The Inter font is distributed under the SIL Open Font License; see `src/renderer/assets/fonts/LICENSE-Inter.txt`.

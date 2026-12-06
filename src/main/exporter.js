@@ -85,7 +85,7 @@ export class ExportService {
     return days;
   }
 
-  async run({ format = 'report-md', fromKey, toKey, scopeLabel = '' } = {}) {
+  async run({ format = 'report-md', fromKey, toKey, scopeLabel = '', projectId = '', theme = 'light' } = {}) {
     if (!FORMATS[format]) throw new Error('Неизвестный формат выгрузки');
     if (format === 'backup') return this.createBackup();
     this._validateRange(fromKey, toKey);
@@ -110,18 +110,20 @@ export class ExportService {
       };
     }
 
-    const entries = await this.store.list(fromKey, toKey);
-    const context = buildReportContext({ entries, categories, fromKey, toKey, now });
+    let entries = await this.store.list(fromKey, toKey);
+    if (projectId) entries = entries.filter((entry) => entry.projectId === projectId);
+    const projects = this.store.listProjects ? await this.store.listProjects() : [];
+    const context = buildReportContext({ entries, categories, projects, fromKey, toKey, now, projectId });
     const ext = FORMATS[format].ext;
     const filename = rangeFilename(fromKey, toKey, ext);
     let content = '';
     if (format === 'csv') content = buildCsv(context);
     else if (format === 'report-md') content = buildMarkdownReport(context);
-    else if (format === 'report-html' || format === 'report-pdf') content = buildHtmlReport(context);
+    else if (format === 'report-html' || format === 'report-pdf') content = buildHtmlReport(context, { theme: theme === 'dark' ? 'dark' : 'light' });
     const target = await this._askSavePath(filename, ext, `Выгрузить: ${FORMATS[format].label}`);
     if (!target) return { canceled: true };
     if (format === 'report-pdf') {
-      await this._writePdf(content, target);
+      await this._writePdf(content, target, theme);
     } else {
       await fs.writeFile(target, content, { mode: 0o644 });
     }
@@ -136,16 +138,17 @@ export class ExportService {
     };
   }
 
-  async _writePdf(html, target) {
+  async _writePdf(html, target, theme = 'light') {
     const dir = path.join(this.dataDir, 'tmp');
     await fs.mkdir(dir, { recursive: true, mode: 0o700 });
     const tmp = path.join(dir, `report-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.html`);
     await fs.writeFile(tmp, html, { mode: 0o600 });
+    const dark = theme === 'dark';
     const win = new BrowserWindow({
       show: false,
       width: 1000,
       height: 1400,
-      backgroundColor: '#ffffff',
+      backgroundColor: dark ? '#101214' : '#ffffff',
       webPreferences: {
         sandbox: true,
         contextIsolation: true,
@@ -202,6 +205,65 @@ export class ExportService {
       projects: payload.planning.projects.length,
       plans: payload.planning.plans.length
     };
+  }
+
+  async automaticBackupDir() {
+    const dir = path.join(this.dataDir, 'backups');
+    await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+    return dir;
+  }
+
+  async createAutomaticBackup() {
+    const payload = await this._backupPayload();
+    const dir = await this.automaticBackupDir();
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const filename = `autobackup-${stamp}.json`;
+    const target = path.join(dir, filename);
+    await fs.writeFile(target, `${JSON.stringify(payload, null, 2)}\n`, { mode: 0o600 });
+    this.logger?.info('Создана автоматическая копия', { file: filename, entries: payload.days.reduce((sum, day) => sum + day.entries.length, 0) });
+    return {
+      ok: true,
+      path: target,
+      filename,
+      format: 'backup',
+      entries: payload.days.reduce((sum, day) => sum + day.entries.length, 0),
+      days: payload.days.length
+    };
+  }
+
+  async pruneAutomaticBackups(retention) {
+    const limit = Math.max(1, Math.trunc(Number(retention) || 7));
+    const dir = await this.automaticBackupDir();
+    let files = [];
+    try {
+      files = await fs.readdir(dir);
+    } catch (error) {
+      this.logger?.warn('Не удалось прочитать папку автоматических копий', error);
+      return 0;
+    }
+    const backups = files
+      .filter((file) => /^autobackup-.*\.json$/.test(file))
+      .map((file) => ({ file, full: path.join(dir, file), mtime: 0 }));
+    for (const item of backups) {
+      try {
+        const stat = await fs.stat(item.full);
+        item.mtime = stat.mtimeMs;
+      } catch {
+        item.mtime = 0;
+      }
+    }
+    backups.sort((a, b) => b.mtime - a.mtime);
+    let removed = 0;
+    for (const item of backups.slice(limit)) {
+      try {
+        await fs.rm(item.full, { force: true });
+        removed += 1;
+      } catch (error) {
+        this.logger?.warn('Не удалось удалить старую автоматическую копию', error);
+      }
+    }
+    if (removed) this.logger?.info('Очищены старые автоматические копии', { removed, limit });
+    return removed;
   }
 
   async importBackup() {
