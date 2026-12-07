@@ -1122,41 +1122,41 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--m
       target.y = Math.min(Math.max(baseY + (ty - baseY) * 0.5, 20), vh - petH - 10);
     }
     var raf = null;
-    function loop() {
+    var started = false;
+    var tickFallback = null;
+    function step() {
       var dx = target.x - cur.x;
       var dy = target.y - cur.y;
-      cur.x += dx * 0.14;
-      cur.y += dy * 0.14;
+      cur.x += dx * 0.16;
+      cur.y += dy * 0.16;
       if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) { cur.x = target.x; cur.y = target.y; }
       pet.style.transform = 'translate3d(' + Math.round(cur.x) + 'px,' + Math.round(cur.y) + 'px,0)';
-      if (raf === null || typeof raf !== 'number') return; // stopped
-      raf = requestAnimationFrame(loop);
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', function () { onScroll(); }, { passive: true });
     window.addEventListener('mousemove', onMouse, { passive: true });
     onScroll();
-    // ensure the loop runs even if rAF is throttled (hidden tab / headless)
-    var started = false;
-    function ensureLoop() {
-      if (started) return;
-      started = true;
-      var tick = function () {
-        target.x = Math.min(Math.max(baseX + (target.x - baseX) * 0.9, 8), vw - petW - 8);
-        target.y = Math.min(Math.max(baseY + (target.y - baseY) * 0.9, 20), vh - petH - 10);
-        var dx = target.x - cur.x;
-        var dy = target.y - cur.y;
-        cur.x += dx * 0.16;
-        cur.y += dy * 0.16;
-        pet.style.transform = 'translate3d(' + Math.round(cur.x) + 'px,' + Math.round(cur.y) + 'px,0)';
-        if (started) setTimeout(tick, 32);
-      };
+    started = true;
+    // kick off the pet loop: rAF when it ticks, otherwise a 32ms timer
+    var rAFActive = false;
+    function tick() {
+      if (rAFActive) {
+        if (tickFallback) { clearTimeout(tickFallback); tickFallback = null; }
+        raf = requestAnimationFrame(tick);
+      } else {
+        clearTimeout(tickFallback); tickFallback = setTimeout(tick, 32);
+      }
+    }
+    function startLoop() {
+      step();
+      if (!started) return;
       tick();
     }
-    // start with rAF; fall back to setTimeout if rAF doesn't fire quickly
-    raf = requestAnimationFrame(function () { if (!started) { started = true; raf = null; } });
-    setTimeout(function () { if (!started) ensureLoop(); }, 300);
-    raf = requestAnimationFrame(loop);
+    raf = requestAnimationFrame(function () { rAFActive = true; startLoop(); });
+    // If rAF hasn't ticked within 350ms (throttled or absent), switch to a timer.
+    setTimeout(function () {
+      if (!started || !rAFActive) startLoop();
+    }, 350);
 
     // show the mascot for the first time
     pet.style.opacity = '1';
