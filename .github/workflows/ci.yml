@@ -49,7 +49,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             fakeroot xvfb libnss3 libgtk-3-0 libgbm1 libasound2t64 libxkbcommon0
       - name: Build AppImage and deb
-        run: npm run dist:linux
+        # electron-builder.yml declares a GitHub publish provider, so the
+        # artifact-only build must opt out of publishing (no token needed).
+        run: npm run release:linux
       - name: Smoke test the UI
         run: |
           node scripts/seed-demo.mjs --out /tmp/biblioteka-demo
