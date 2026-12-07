@@ -13,7 +13,6 @@ const legacyAt = (hour, minute = 0) => new Date(2026, 10, 29, hour, minute, 0, 0
 
 test('sqlite store migrates legacy JSON and keeps entries/projects', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'biblioteka-sqlite-'));
-  t.after(async () => fs.rm(dir, { recursive: true, force: true }));
   await fs.mkdir(path.join(dir, 'days'), { recursive: true });
   await fs.writeFile(path.join(dir, 'days', '2026-11-29.json'), JSON.stringify({
     version: 1,
@@ -33,7 +32,12 @@ test('sqlite store migrates legacy JSON and keeps entries/projects', async (t) =
   }));
   const store = new SqliteEntryStore({ dir, logger, getCategories: () => categories, now: () => at(12) });
   await store.init();
-  t.after(() => store.close());
+  // Windows keeps the database file locked until the handle is closed, so the
+  // cleanup hook must close the store before removing the temp directory.
+  t.after(async () => {
+    store.close();
+    await fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
 
   const legacy = await store.list('2026-11-29', '2026-11-29');
   assert.equal(legacy.length, 1);
@@ -71,10 +75,12 @@ test('sqlite store migrates legacy JSON and keeps entries/projects', async (t) =
 
 test('sqlite store replaces and clears days without reviving old rows', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'biblioteka-sqlite-replace-'));
-  t.after(async () => fs.rm(dir, { recursive: true, force: true }));
   const store = new SqliteEntryStore({ dir, logger, getCategories: () => categories, now: () => at(18) });
   await store.init();
-  t.after(() => store.close());
+  t.after(async () => {
+    store.close();
+    await fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
   await store.add({ title: 'Первая', categoryId: 'other', start: at(9), end: at(10), source: 'manual' }, { now: at(11) });
   const result = await store.replaceDays([{ key: '2026-12-03', entries: [{
     id: 'import-123456',
@@ -94,10 +100,12 @@ test('sqlite store replaces and clears days without reviving old rows', async (t
 
 test('sqlite store exports and imports planning data', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'biblioteka-sqlite-planning-'));
-  t.after(async () => fs.rm(dir, { recursive: true, force: true }));
   const store = new SqliteEntryStore({ dir, logger, getCategories: () => categories, now: () => at(18) });
   await store.init();
-  t.after(() => store.close());
+  t.after(async () => {
+    store.close();
+    await fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
   const project = await store.addProject({ name: 'Экспорт', color: 'green', targetMinutes: 120 });
   await store.addGoal({ title: 'Цель', scope: 'week', targetMinutes: 60, projectId: project.id });
   await store.addPlan({ title: 'Блок', start: at(9), end: at(10), projectId: project.id, categoryId: 'dev' });
