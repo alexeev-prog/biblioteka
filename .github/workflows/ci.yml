@@ -30,6 +30,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+        timeout-minutes: 10
 
   build-linux:
     name: Build Linux packages
@@ -42,15 +43,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install display dependencies
-        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Install packaging and display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fakeroot xvfb libnss3 libgtk-3-0 libgbm1 libasound2t64 libxkbcommon0
       - name: Build AppImage and deb
         run: npm run dist:linux
       - name: Smoke test the UI
         run: |
           node scripts/seed-demo.mjs --out /tmp/biblioteka-demo
           xvfb-run -a env BIBLIOTEKA_DATA_DIR=/tmp/biblioteka-demo \
-            ./node_modules/.bin/electron . --smoke=/tmp/biblioteka-smoke --smoke-zoom=1.25
+            ./node_modules/.bin/electron . --no-sandbox --smoke=/tmp/biblioteka-smoke --smoke-zoom=1.25
       - name: Upload packages
         uses: actions/upload-artifact@v4
         with:

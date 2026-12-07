@@ -9,6 +9,22 @@
   "author": "Alexeev Bronislav",
   "license": "MIT",
   "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test",
+    "icons": "node scripts/generate-icons.mjs",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "pack": "electron-builder --dir",
+    "demo": "node scripts/seed-demo.mjs",
+    "release:linux": "electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
   "dependencies": {
     "electron-updater": "^6.8.11"
   }
