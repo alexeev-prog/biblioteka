@@ -108,6 +108,7 @@ export function openExportDialog(options = {}) {
           const toInput = root.querySelector('[name="exportTo"]');
           const projectSelect = root.querySelector('[name="exportProject"]');
           projectId = projectSelect?.value || 'all';
+          const projectFilter = projectId === 'all' ? '' : projectId;
           let fromKey = fromInput.value;
           let toKey = toInput.value;
           if (format !== 'backup') {
@@ -121,9 +122,10 @@ export function openExportDialog(options = {}) {
             ? 'Резервная копия'
             : `${scope === 'week' ? 'Неделя' : scope === 'month' ? 'Месяц' : scope === 'day' ? 'День' : 'Период'} · ${formatDateRange(fromKey, toKey)}`;
           try {
-            const result = await api.export.run({ format, fromKey, toKey, scopeLabel: label, projectId, theme: reportTheme });
+            const result = await api.export.run({ format, fromKey, toKey, scopeLabel: label, projectId: projectFilter, theme: reportTheme });
             if (result?.canceled) return;
             modal.close();
+            api.settings.patch({ export: { format, theme: reportTheme } }).catch(() => {});
             showToast(`Файл сохранён: ${result.label || 'выгрузка'}`, {
               kind: 'success',
               action: result.path ? {

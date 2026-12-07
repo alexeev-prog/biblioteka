@@ -239,6 +239,7 @@ export function renderSettings(state) {
               items: [[3, '3 минуты'], [5, '5 минут'], [10, '10 минут'], [15, '15 минут'], [30, '30 минут']],
               width: 130
             }))}
+            ${settingRow('Не записывать эти окна', 'Слова через запятую или с новой строки. Приложения и заголовки с этими словами не попадут в ленту — удобно для менеджеров паролей, банков и личных чатов.', `<textarea data-exclude-list rows="3" spellcheck="false" style="width:260px" placeholder="1password, банк, личное" aria-label="Исключённые окна">${esc((settings.tracking.excludePatterns || []).join('\n'))}</textarea>`)}
           </div>
           ${providerStatus(state)}
           ${extensionAvailable ? extensionBlock(state) : ''}

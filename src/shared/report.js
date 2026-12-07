@@ -20,6 +20,15 @@ import { describeRecurrence, expandOccurrences } from './recurrence.js';
 
 export const REPORT_APP = 'biblioteka';
 
+// The UI uses the magic value "all" for "no project filter"; reports must not
+// compare entry.projectId against it (that used to produce empty exports).
+export function normalizeProjectFilter(projectId) {
+  if (typeof projectId !== 'string') return '';
+  const value = projectId.trim();
+  if (!value || value === 'all') return '';
+  return value;
+}
+
 export function colorHex(color) {
   return CATEGORY_COLORS[color]?.hex || CATEGORY_COLORS.slate.hex;
 }

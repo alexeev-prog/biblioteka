@@ -21,306 +21,71 @@ const BROWSER_RE = /firefox|chrome|chromium|brave|edge|safari|zen|librewolf|oper
 const SEPARATOR_RE = /\s+(?:[—–-]|·|\|)\s+/;
 
 const SITE_RULES = [
-  {
-    site: 'Google Meet',
-    kind: 'meeting',
-    pattern: /(google\s*meet|meet\.google)/i
-  },
-  {
-    site: 'Microsoft Teams',
-    kind: 'meeting',
-    pattern: /(microsoft\s*teams|teams\.microsoft|ms\s*teams)/i
-  },
-  {
-    site: 'Zoom',
-    kind: 'meeting',
-    pattern: /\bzoom\b/i
-  },
-  {
-    site: 'YouTube',
-    kind: 'video',
-    pattern: /(youtube|youtu\.be)/i
-  },
-  {
-    site: 'RuTube',
-    kind: 'video',
-    pattern: /rutube/i
-  },
-  {
-    site: 'Twitch',
-    kind: 'video',
-    pattern: /twitch/i
-  },
-  {
-    site: 'Netflix',
-    kind: 'video',
-    pattern: /netflix/i
-  },
-  {
-    site: 'Кинопоиск',
-    kind: 'video',
-    pattern: /kinopoisk|кинопоиск/i
-  },
-  {
-    site: 'GitHub',
-    kind: 'code',
-    pattern: /github/i
-  },
-  {
-    site: 'GitLab',
-    kind: 'code',
-    pattern: /gitlab/i
-  },
-  {
-    site: 'Bitbucket',
-    kind: 'code',
-    pattern: /bitbucket/i
-  },
-  {
-    site: 'Stack Overflow',
-    kind: 'code',
-    pattern: /(stack\s*overflow|stackoverflow)/i
-  },
-  {
-    site: 'Gmail',
-    kind: 'mail',
-    pattern: /\bgmail\b/i
-  },
-  {
-    site: 'Яндекс Почта',
-    kind: 'mail',
-    pattern: /(яндекс\s*почта|mail\.yandex)/i
-  },
-  {
-    site: 'Outlook',
-    kind: 'mail',
-    pattern: /\boutlook\b/i
-  },
-  {
-    site: 'Proton Mail',
-    kind: 'mail',
-    pattern: /proton\s*mail/i
-  },
-  {
-    site: 'Mail.ru',
-    kind: 'mail',
-    pattern: /mail\.ru/i
-  },
-  {
-    site: 'Telegram',
-    kind: 'chat',
-    pattern: /telegram/i
-  },
-  {
-    site: 'Slack',
-    kind: 'chat',
-    pattern: /\bslack\b/i
-  },
-  {
-    site: 'Discord',
-    kind: 'chat',
-    pattern: /discord/i
-  },
-  {
-    site: 'WhatsApp',
-    kind: 'chat',
-    pattern: /whatsapp/i
-  },
-  {
-    site: 'Figma',
-    kind: 'design',
-    pattern: /figma/i
-  },
-  {
-    site: 'Notion',
-    kind: 'write',
-    pattern: /notion/i
-  },
-  {
-    site: 'Obsidian',
-    kind: 'write',
-    pattern: /obsidian/i
-  },
-  {
-    site: 'Confluence',
-    kind: 'write',
-    pattern: /confluence/i
-  },
-  {
-    site: 'Google Docs',
-    kind: 'write',
-    pattern: /(google\s*docs|docs\.google)/i
-  },
-  {
-    site: 'Google Sheets',
-    kind: 'write',
-    pattern: /(google\s*sheets|sheets\.google)/i
-  },
-  {
-    site: 'Jira',
-    kind: 'plan',
-    pattern: /\bjira\b/i
-  },
-  {
-    site: 'Linear',
-    kind: 'plan',
-    pattern: /\blinear\b/i
-  },
-  {
-    site: 'Trello',
-    kind: 'plan',
-    pattern: /trello/i
-  },
-  {
-    site: 'Miro',
-    kind: 'plan',
-    pattern: /\bmiro\b/i
-  },
-  {
-    site: 'Google Calendar',
-    kind: 'plan',
-    pattern: /(google\s*calendar|calendar\.google)/i
-  },
-  {
-    site: 'Habr',
-    kind: 'study',
-    pattern: /habr/i
-  },
-  {
-    site: 'Stepik',
-    kind: 'study',
-    pattern: /stepik/i
-  },
-  {
-    site: 'Coursera',
-    kind: 'study',
-    pattern: /coursera/i
-  },
-  {
-    site: 'LeetCode',
-    kind: 'code',
-    pattern: /leetcode/i
-  },
-  {
-    site: 'Codeforces',
-    kind: 'code',
-    pattern: /codeforces/i
-  },
-  {
-    site: 'ChatGPT',
-    kind: 'write',
-    pattern: /chatgpt|openai/i
-  },
-  {
-    site: 'Claude',
-    kind: 'write',
-    pattern: /\bclaude\b/i
-  },
-  {
-    site: 'Perplexity',
-    kind: 'study',
-    pattern: /perplexity/i
-  },
-  {
-    site: 'Spotify',
-    kind: 'music',
-    pattern: /spotify/i
-  },
-  {
-    site: 'Яндекс Музыка',
-    kind: 'music',
-    pattern: /(яндекс\s*музыка|music\.yandex)/i
-  },
-  {
-    site: 'SoundCloud',
-    kind: 'music',
-    pattern: /soundcloud/i
-  },
-  {
-    site: 'VK Музыка',
-    kind: 'music',
-    pattern: /(vk\.com\/audio|музыка\s*vk|vk\s*музыка)/i
-  },
-  {
-    site: 'Дзен',
-    kind: 'read',
-    pattern: /\bдзен\b|dzen\.ru/i
-  },
-  {
-    site: 'Хабр',
-    kind: 'study',
-    pattern: /habr/i
-  },
-  {
-    site: 'VC.ru',
-    kind: 'read',
-    pattern: /vc\.ru/i
-  },
-  {
-    site: 'Wikipedia',
-    kind: 'study',
-    pattern: /wikipedia|википедия/i
-  },
-  {
-    site: 'MDN',
-    kind: 'study',
-    pattern: /developer\.mozilla|mdn/i
-  },
-  {
-    site: 'Stack Overflow',
-    kind: 'code',
-    pattern: /(stack\s*overflow|stackoverflow)/i
-  },
-  {
-    site: 'Figma',
-    kind: 'design',
-    pattern: /figma/i
-  },
-  {
-    site: 'Figma Community',
-    kind: 'design',
-    pattern: /figma\s*community/i
-  },
-  {
-    site: 'Miro',
-    kind: 'plan',
-    pattern: /\bmiro\b/i
-  },
-  {
-    site: 'Canva',
-    kind: 'design',
-    pattern: /canva/i
-  },
-  {
-    site: 'Penpot',
-    kind: 'design',
-    pattern: /penpot/i
-  },
-  {
-    site: 'Framer',
-    kind: 'design',
-    pattern: /framer/i
-  },
-  {
-    site: 'Figma',
-    kind: 'design',
-    pattern: /figma/i
-  },
-  {
-    site: 'Dribbble',
-    kind: 'design',
-    pattern: /dribbble/i
-  },
-  {
-    site: 'Behance',
-    kind: 'design',
-    pattern: /behance/i
-  },
-  {
-    site: 'ArtStation',
-    kind: 'design',
-    pattern: /artstation/i
-  }
+  { site: 'Google Meet', kind: 'meeting', pattern: /(google\s*meet|meet\.google)/i },
+  { site: 'Microsoft Teams', kind: 'meeting', pattern: /(microsoft\s*teams|teams\.microsoft|ms\s*teams)/i },
+  { site: 'Zoom', kind: 'meeting', pattern: /\bzoom\b/i },
+  { site: 'YouTube', kind: 'video', pattern: /(youtube|youtu\.be)/i },
+  { site: 'RuTube', kind: 'video', pattern: /rutube/i },
+  { site: 'Twitch', kind: 'video', pattern: /twitch/i },
+  { site: 'Netflix', kind: 'video', pattern: /netflix/i },
+  { site: 'Кинопоиск', kind: 'video', pattern: /kinopoisk|кинопоиск/i },
+  { site: 'GitHub', kind: 'code', pattern: /github/i },
+  { site: 'GitLab', kind: 'code', pattern: /gitlab/i },
+  { site: 'Bitbucket', kind: 'code', pattern: /bitbucket/i },
+  { site: 'Stack Overflow', kind: 'code', pattern: /(stack\s*overflow|stackoverflow)/i },
+  { site: 'Gmail', kind: 'mail', pattern: /\bgmail\b/i },
+  { site: 'Яндекс Почта', kind: 'mail', pattern: /(яндекс\s*почта|mail\.yandex)/i },
+  { site: 'Outlook', kind: 'mail', pattern: /\boutlook\b/i },
+  { site: 'Proton Mail', kind: 'mail', pattern: /proton\s*mail/i },
+  { site: 'Mail.ru', kind: 'mail', pattern: /mail\.ru/i },
+  { site: 'Telegram', kind: 'chat', pattern: /telegram/i },
+  { site: 'Slack', kind: 'chat', pattern: /\bslack\b/i },
+  { site: 'Discord', kind: 'chat', pattern: /discord/i },
+  { site: 'WhatsApp', kind: 'chat', pattern: /whatsapp/i },
+  { site: 'Figma', kind: 'design', pattern: /figma/i },
+  { site: 'Notion', kind: 'write', pattern: /notion/i },
+  { site: 'Obsidian', kind: 'write', pattern: /obsidian/i },
+  { site: 'Confluence', kind: 'write', pattern: /confluence/i },
+  { site: 'Google Docs', kind: 'write', pattern: /(google\s*docs|docs\.google)/i },
+  { site: 'Google Sheets', kind: 'write', pattern: /(google\s*sheets|sheets\.google)/i },
+  { site: 'Jira', kind: 'plan', pattern: /\bjira\b/i },
+  { site: 'Linear', kind: 'plan', pattern: /\blinear\b/i },
+  { site: 'Trello', kind: 'plan', pattern: /trello/i },
+  { site: 'Miro', kind: 'plan', pattern: /\bmiro\b/i },
+  { site: 'Google Calendar', kind: 'plan', pattern: /(google\s*calendar|calendar\.google)/i },
+  { site: 'Habr', kind: 'study', pattern: /habr/i },
+  { site: 'Stepik', kind: 'study', pattern: /stepik/i },
+  { site: 'Coursera', kind: 'study', pattern: /coursera/i },
+  { site: 'LeetCode', kind: 'code', pattern: /leetcode/i },
+  { site: 'Codeforces', kind: 'code', pattern: /codeforces/i },
+  { site: 'ChatGPT', kind: 'write', pattern: /chatgpt|openai/i },
+  { site: 'Claude', kind: 'write', pattern: /\bclaude\b/i },
+  { site: 'Perplexity', kind: 'study', pattern: /perplexity/i },
+  { site: 'Spotify', kind: 'music', pattern: /spotify/i },
+  { site: 'Яндекс Музыка', kind: 'music', pattern: /(яндекс\s*музыка|music\.yandex)/i },
+  { site: 'SoundCloud', kind: 'music', pattern: /soundcloud/i },
+  { site: 'VK Музыка', kind: 'music', pattern: /(vk\.com\/audio|музыка\s*vk|vk\s*музыка)/i },
+  { site: 'Дзен', kind: 'read', pattern: /дзен|dzen\.ru/i },
+  { site: 'VC.ru', kind: 'read', pattern: /vc\.ru/i },
+  { site: 'Wikipedia', kind: 'study', pattern: /wikipedia|википедия/i },
+  { site: 'MDN', kind: 'study', pattern: /developer\.mozilla|mdn/i },
+  { site: 'Canva', kind: 'design', pattern: /canva/i },
+  { site: 'Penpot', kind: 'design', pattern: /penpot/i },
+  { site: 'Framer', kind: 'design', pattern: /framer/i },
+  { site: 'Dribbble', kind: 'design', pattern: /dribbble/i },
+  { site: 'Behance', kind: 'design', pattern: /behance/i },
+  { site: 'ArtStation', kind: 'design', pattern: /artstation/i },
+  { site: 'ВКонтакте', kind: 'chat', pattern: /(^|\s)(vk\.(com|ru)|вконтакте)/i },
+  { site: 'Одноклассники', kind: 'chat', pattern: /(ok\.ru|одноклассники)/i },
+  { site: 'X (Twitter)', kind: 'chat', pattern: /(^|\s)(twitter|x)\.com(\/|\s|$)/i },
+  { site: 'Reddit', kind: 'read', pattern: /reddit/i },
+  { site: 'Instagram', kind: 'chat', pattern: /instagram/i },
+  { site: 'TikTok', kind: 'video', pattern: /tiktok/i },
+  { site: 'Pinterest', kind: 'design', pattern: /pinterest/i },
+  { site: 'Ozon', kind: 'read', pattern: /ozon\.ru/i },
+  { site: 'Wildberries', kind: 'read', pattern: /wildberries/i },
+  { site: 'Avito', kind: 'read', pattern: /avito/i },
+  { site: 'Госуслуги', kind: 'read', pattern: /gosuslugi|госуслуги/i }
 ];
 
 const APP_KIND_RULES = [
@@ -408,6 +173,31 @@ function categoryKind(categoryId) {
 
 export function activityMeta(kind) {
   return ACTIVITY_META[kind] || ACTIVITY_META.work;
+}
+
+const EXCLUDE_LIMIT = 60;
+
+export function normalizeExcludePatterns(input) {
+  const raw = Array.isArray(input) ? input : typeof input === 'string' ? [input] : [];
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    for (const chunk of String(item || '').split(/[\n,]+/)) {
+      const value = chunk.trim().toLowerCase().slice(0, 80);
+      if (!value || seen.has(value)) continue;
+      seen.add(value);
+      out.push(value);
+      if (out.length >= EXCLUDE_LIMIT) return out;
+    }
+  }
+  return out;
+}
+
+export function isExcludedActivity({ title = '', app = '', className = '' } = {}, patterns = []) {
+  const list = normalizeExcludePatterns(patterns);
+  if (!list.length) return false;
+  const haystack = `${title || ''} ${app || ''} ${className || ''}`.toLowerCase();
+  return list.some((pattern) => haystack.includes(pattern));
 }
 
 export function enrichWindowActivity({ title = '', app = '', className = '' } = {}) {

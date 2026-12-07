@@ -18,9 +18,11 @@ import {
   buildHtmlReport,
   buildIcs,
   buildMarkdownReport,
-  buildReportContext
+  buildReportContext,
+  normalizeProjectFilter
 } from '../src/shared/report.js';
 import { startOfDayMs } from '../src/shared/date.js';
+import { isExcludedActivity, normalizeExcludePatterns } from '../src/shared/activity.js';
 
 const categories = cloneDefaultCategories();
 const rules = cloneDefaultRules();
@@ -159,4 +161,23 @@ test('empty report is valid', () => {
   assert.match(buildHtmlReport(context), /В выбранном периоде нет записей/);
   assert.match(buildCsv(context), /^﻿Дата;/);
   assert.equal(startOfDayMs('2026-11-29') < now, true);
+});
+
+test('project filter treats "all" as no filter', () => {
+  assert.equal(normalizeProjectFilter('all'), '');
+  assert.equal(normalizeProjectFilter(''), '');
+  assert.equal(normalizeProjectFilter('   '), '');
+  assert.equal(normalizeProjectFilter(null), '');
+  assert.equal(normalizeProjectFilter(undefined), '');
+  assert.equal(normalizeProjectFilter('proj-1'), 'proj-1');
+  assert.equal(normalizeProjectFilter(' proj-2 '), 'proj-2');
+});
+
+test('exclude patterns are normalized and matched', () => {
+  assert.deepEqual(normalizeExcludePatterns('1password, Банк\nбанк,, личное'), ['1password', 'банк', 'личное']);
+  assert.deepEqual(normalizeExcludePatterns([]), []);
+  assert.equal(isExcludedActivity({ app: '1Password', title: 'Vault' }, ['1password']), true);
+  assert.equal(isExcludedActivity({ app: 'Chrome', title: 'Сбербанк Онлайн' }, ['1password']), false);
+  assert.equal(isExcludedActivity({ app: 'Chrome', title: 'Личный чат' }, [' личное, чат ']), true);
+  assert.equal(isExcludedActivity({ app: 'Chrome', title: 'Работа' }, []), false);
 });

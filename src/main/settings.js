@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { SCHEMA_VERSION, PROVIDERS, THEMES } from '../shared/constants.js';
 import { cloneDefaultCategories, cloneDefaultRules, validateCategories, validateRules } from '../shared/categories.js';
+import { normalizeExcludePatterns } from '../shared/activity.js';
 import { normalizeAccent } from '../shared/theme.js';
 import { quarantineFile, readJsonFile, writeJsonAtomic } from './fs-utils.js';
 
@@ -40,7 +41,8 @@ export function buildDefaultSettings() {
       captureTitles: true,
       sampleSeconds: 20,
       idleMinutes: 5,
-      provider: 'auto'
+      provider: 'auto',
+      excludePatterns: []
     },
     notifications: {
       enabled: true,
@@ -144,7 +146,8 @@ export function normalizeSettings(raw) {
       captureTitles: bool(tracking.captureTitles, true),
       sampleSeconds: clampNumber(tracking.sampleSeconds, 5, 300, 20),
       idleMinutes: clampNumber(tracking.idleMinutes, 1, 120, 5),
-      provider
+      provider,
+      excludePatterns: normalizeExcludePatterns(tracking.excludePatterns)
     },
     notifications: {
       enabled: bool(notifications.enabled, true),

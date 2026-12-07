@@ -274,6 +274,9 @@ function dockStatus() {
   if (tracking.mode === 'idle') {
     return { action: 'toggle-tracking', label: 'Нет активности', time: '', dot: 'is-idle', title: 'Запись включена, но ввода нет. Нажмите, чтобы поставить на паузу.' };
   }
+  if (tracking.mode === 'excluded') {
+    return { action: 'toggle-tracking', label: 'Окно скрыто', time: '', dot: 'is-idle', title: 'Активное окно в списке исключений — время не записывается' };
+  }
   if (tracking.mode === 'error') {
     return { action: 'toggle-tracking', label: 'Нужна проверка', time: '', dot: 'is-idle', title: 'Проверьте источник окон в настройках' };
   }
@@ -651,7 +654,8 @@ function openExportFromButton(element) {
   let fromKey = element.dataset.from;
   let toKey = element.dataset.to;
   let scope = 'custom';
-  let format = 'report-md';
+  const savedFormat = state.settings?.export?.format;
+  let format = savedFormat && savedFormat !== 'backup' && savedFormat !== 'ics' ? savedFormat : 'report-md';
   if (context === 'schedule') {
     const range = journalRange('30');
     fromKey = fromKey || range.fromKey;
@@ -1125,6 +1129,21 @@ async function handleChange(event) {
       await api.settings.patch({ rules });
     } catch (error) {
       target.checked = previous;
+      showToast(errorMessage(error), { kind: 'error' });
+    }
+    return;
+  }
+
+  const excludeList = target.closest('[data-exclude-list]');
+  if (excludeList) {
+    const patterns = excludeList.value
+      .split(/[\n,]+/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    try {
+      await api.settings.patch({ tracking: { excludePatterns: patterns } });
+      showToast(patterns.length ? `Исключений сохранено: ${patterns.length}` : 'Список исключений очищен', { kind: 'success' });
+    } catch (error) {
       showToast(errorMessage(error), { kind: 'error' });
     }
     return;

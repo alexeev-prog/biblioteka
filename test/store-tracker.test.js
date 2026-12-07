@@ -335,3 +335,60 @@ test('Windows provider parses foreground app and title', () => {
   });
   assert.equal(parseWindowsOutput(''), null);
 });
+
+test('tracker skips windows matched by exclude patterns', async () => {
+  let now = at('2026-11-29', 9);
+  let windowSample = { app: 'code', title: 'main.js — Visual Studio Code' };
+  const store = fakeStore();
+  const settings = {
+    tracking: {
+      enabled: true,
+      captureTitles: true,
+      sampleSeconds: 20,
+      idleMinutes: 5,
+      provider: 'x11',
+      excludePatterns: ['1password', 'банк']
+    },
+    categories,
+    rules
+  };
+  const tracker = new Tracker({
+    store,
+    getSettings: () => settings,
+    getIdleSeconds: () => 0,
+    getWindow: async () => windowSample,
+    onStatus: () => {},
+    logger,
+    now: () => now
+  });
+  tracker.setSettings(normalizeSettings(settings));
+  await tracker.tick();
+  assert.equal(store.entries.length, 1);
+  assert.equal(tracker.status().mode, 'active');
+
+  now += 20_000;
+  windowSample = { app: '1Password', title: 'Vault — 1Password' };
+  await tracker.tick();
+  assert.equal(store.entries.length, 1);
+  assert.equal(tracker.status().mode, 'excluded');
+  assert.equal(store.entries[0].end, now);
+
+  now += 20_000;
+  windowSample = { app: 'chrome', title: 'Сбербанк Онлайн — Google Chrome' };
+  await tracker.tick();
+  assert.equal(store.entries.length, 1);
+  assert.equal(tracker.status().mode, 'excluded');
+
+  now += 20_000;
+  windowSample = { app: 'firefox', title: 'GitHub — Pull requests' };
+  await tracker.tick();
+  assert.equal(store.entries.length, 2);
+  assert.equal(tracker.status().mode, 'active');
+});
+
+test('settings normalize tracking exclusion list', () => {
+  const normalized = normalizeSettings({ tracking: { excludePatterns: '1password, Банк\nбанк, личное' } });
+  assert.deepEqual(normalized.tracking.excludePatterns, ['1password', 'банк', 'личное']);
+  const fallback = normalizeSettings({});
+  assert.deepEqual(fallback.tracking.excludePatterns, []);
+});

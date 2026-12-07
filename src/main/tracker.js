@@ -1,7 +1,7 @@
 import { MAX_TIMER_MS } from '../shared/constants.js';
 import { endOfDayMs, toDayKey } from '../shared/date.js';
 import { inferCategory } from '../shared/categories.js';
-import { classifyActivity, enrichWindowActivity, suggestCategory } from '../shared/activity.js';
+import { classifyActivity, enrichWindowActivity, isExcludedActivity, suggestCategory } from '../shared/activity.js';
 import { sanitizeText, ValidationError } from '../shared/entry.js';
 
 const APP_NAME_MAP = new Map(Object.entries({
@@ -294,7 +294,8 @@ const HEURISTICS = [
   [/librewolf/i, 'LibreWolf'],
   [/zen browser|^zen$/i, 'Zen'],
   [/firefox/i, 'Firefox'],
-  [/chrome|chromium|yandex/i, 'Chrome'],
+  [/yandex|яндекс/i, 'Яндекс Браузер'],
+  [/chrome|chromium/i, 'Chrome'],
   [/cursor/i, 'Cursor'],
   [/windsurf/i, 'Windsurf'],
   [/jetbrains|intellij|pycharm|webstorm|goland|clion|rustrover|phpstorm|rubymine|datagrip/i, 'JetBrains'],
@@ -500,9 +501,11 @@ export class Tracker {
           ? 'off'
           : this.reason === 'idle'
             ? 'idle'
-            : this.reason === 'error'
-              ? 'error'
-              : 'waiting';
+            : this.reason === 'excluded'
+              ? 'excluded'
+              : this.reason === 'error'
+                ? 'error'
+                : 'waiting';
     return {
       enabled,
       mode,
@@ -685,6 +688,21 @@ export class Tracker {
         this.logger?.warn('Провайдер окон вернул ошибку', error);
       }
       if (sample && !sample.app && !sample.title) sample = null;
+      // Privacy: windows matching the user's exclusion list are never written.
+      if (sample && isExcludedActivity(sample, this.settings.tracking.excludePatterns || [])) {
+        await this._closeCurrent(now, true);
+        if (this.reason !== 'excluded') {
+          this.reason = 'excluded';
+          this.emitStatus(true);
+        }
+        this.lastActivityAt = now;
+        return;
+      }
+      if (this.reason === 'excluded') {
+        this.reason = 'waiting';
+        this.lastSampleAt = 0;
+        this.emitStatus(true);
+      }
       let learnedCategory = null;
       try {
         learnedCategory = sample ? this.getLearnedCategory(sample) : null;

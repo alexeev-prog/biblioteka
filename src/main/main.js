@@ -1033,7 +1033,7 @@ function registerIpc() {
       toKey: range.toKey,
       scopeLabel: typeof data.scopeLabel === 'string' ? data.scopeLabel.slice(0, 120) : '',
       // eslint-disable-next-line no-useless-escape
-      projectId: typeof data.projectId === 'string' && data.projectId.length <= 80 ? data.projectId : '',
+      projectId: typeof data.projectId === 'string' && data.projectId.length <= 80 && data.projectId !== 'all' ? data.projectId : '',
       theme: data.theme === 'dark' ? 'dark' : 'light'
     });
     if (result?.path) allowedPaths.add(path.resolve(result.path));

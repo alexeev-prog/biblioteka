@@ -12,7 +12,8 @@ import {
   buildHtmlReport,
   buildIcs,
   buildMarkdownReport,
-  buildReportContext
+  buildReportContext,
+  normalizeProjectFilter
 } from '../shared/report.js';
 import { readJsonFile } from './fs-utils.js';
 
@@ -88,6 +89,8 @@ export class ExportService {
   async run({ format = 'report-md', fromKey, toKey, scopeLabel = '', projectId = '', theme = 'light' } = {}) {
     if (!FORMATS[format]) throw new Error('Неизвестный формат выгрузки');
     if (format === 'backup') return this.createBackup();
+    // "all" (or an empty value) means "no project filter" — never compare entries against it.
+    const projectFilter = normalizeProjectFilter(projectId);
     this._validateRange(fromKey, toKey);
     const settings = this.settingsStore.get();
     const categories = settings.categories;
@@ -111,9 +114,9 @@ export class ExportService {
     }
 
     let entries = await this.store.list(fromKey, toKey);
-    if (projectId) entries = entries.filter((entry) => entry.projectId === projectId);
+    if (projectFilter) entries = entries.filter((entry) => entry.projectId === projectFilter);
     const projects = this.store.listProjects ? await this.store.listProjects() : [];
-    const context = buildReportContext({ entries, categories, projects, fromKey, toKey, now, projectId });
+    const context = buildReportContext({ entries, categories, projects, fromKey, toKey, now, projectId: projectFilter });
     const ext = FORMATS[format].ext;
     const filename = rangeFilename(fromKey, toKey, ext);
     let content = '';

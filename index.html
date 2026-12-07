@@ -258,6 +258,7 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; margin: 0 0 14p
 .shot__cap b { color: var(--ink); font-weight: 600; font-size: 15px; }
 .shot__cap .cap-desc { text-align: right; font-size: 12.5px; }
 .shot--wide { grid-column: 1 / -1; }
+.shot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ---------- Lightbox for screenshots ---------- */
 .lightbox {
@@ -270,8 +271,8 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; margin: 0 0 14p
 }
 .lightbox.is-open { opacity: 1; pointer-events: auto; }
 .lightbox__box {
-  width: min(1280px, calc(100vw - 48px));
-  max-height: calc(100vh - 48px);
+  width: min(1680px, calc(100vw - 32px));
+  height: min(960px, calc(100vh - 32px));
   background: var(--card); border: 1px solid var(--line-2); border-radius: 20px;
   box-shadow: 0 40px 120px -30px rgba(0,0,0,.9);
   overflow: hidden;
@@ -280,11 +281,33 @@ h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; margin: 0 0 14p
   transition: transform .5s var(--ease-spring);
 }
 .lightbox.is-open .lightbox__box { transform: translateY(0) scale(1); }
-.lightbox__img { flex: 1 1 auto; overflow: auto; display: grid; place-items: start center; background: #0c0c0c; }
-.lightbox__img img { display: block; max-width: 100%; height: auto; }
+.lightbox__img {
+  position: relative; flex: 1 1 auto; min-height: 0;
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: #0c0c0c; cursor: zoom-in; touch-action: pan-y;
+}
+.lightbox__img.is-actual { overflow: auto; align-items: flex-start; justify-content: flex-start; cursor: zoom-out; }
+.lightbox__img img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.lightbox__img.is-actual img { max-width: none; max-height: none; }
+.lightbox__nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center; z-index: 2;
+  background: rgba(20,20,20,.72); color: #fff; border: 1px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(6px);
+  cursor: pointer; font-size: 26px; line-height: 1;
+  transition: background .25s var(--ease), transform .25s var(--ease-spring), opacity .25s var(--ease);
+}
+.lightbox__nav:hover { background: rgba(40,40,40,.9); transform: translateY(-50%) scale(1.08); }
+.lightbox__nav--prev { left: 12px; }
+.lightbox__nav--next { right: 12px; }
+.lightbox__nav[hidden] { display: none; }
 .lightbox__foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px; border-top: 1px solid var(--line); }
 .lightbox__foot b { font-size: 17px; }
 .lightbox__foot p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.lightbox__tools { display: flex; align-items: center; gap: 12px; }
+.lightbox__count { color: var(--muted); font-size: 12.5px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.lightbox__hint { position: absolute; right: 12px; bottom: 10px; padding: 5px 10px; border-radius: 999px; background: rgba(20,20,20,.72); color: rgba(255,255,255,.72); font-size: 11.5px; pointer-events: none; }
 .lightbox__close {
   flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px;
   display: grid; place-items: center;
@@ -849,13 +872,21 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--m
 <!-- Lightbox -->
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
   <div class="lightbox__box">
-    <div class="lightbox__img"><img id="lightboxImg" src="" alt=""></div>
+    <div class="lightbox__img" id="lightboxStage">
+      <img id="lightboxImg" src="" alt="">
+      <button class="lightbox__nav lightbox__nav--prev" id="lightboxPrev" aria-label="Previous screenshot" hidden>‹</button>
+      <button class="lightbox__nav lightbox__nav--next" id="lightboxNext" aria-label="Next screenshot" hidden>›</button>
+      <span class="lightbox__hint">Click to zoom · ← → to switch</span>
+    </div>
     <div class="lightbox__foot">
       <div>
         <b id="lightboxTitle"></b>
         <p id="lightboxDesc"></p>
       </div>
-      <button class="lightbox__close" id="lightboxClose" aria-label="Close">×</button>
+      <div class="lightbox__tools">
+        <span class="lightbox__count" id="lightboxCount"></span>
+        <button class="lightbox__close" id="lightboxClose" aria-label="Close">×</button>
+      </div>
     </div>
   </div>
 </div>
@@ -925,6 +956,7 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--m
           <ul>
             <li>No accounts, no sync — the only optional network call is the update check against GitHub Releases.</li>
             <li>Window titles can be switched off in settings (only app + time are kept).</li>
+            <li>An exclusion list keeps password managers, banks and private chats out of the journal entirely.</li>
             <li>Notifications and reminders are processed locally.</li>
             <li>Reports and PDFs are generated locally by the embedded renderer.</li>
             <li>MIT-licensed open source — read the code and verify every claim.</li>
@@ -1022,7 +1054,7 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--m
     </div>
     <div class="grid">
       <div class="card reveal"><h3>Local storage</h3><p>Everything lives in a local SQLite database in your profile folder. Back it up, move it, delete it — your choice.</p></div>
-      <div class="card reveal"><h3>No tracking</h3><p>Window titles are read locally and never sent anywhere. You can disable saving window titles entirely.</p></div>
+      <div class="card reveal"><h3>No tracking</h3><p>Window titles are read locally and never sent anywhere. You can disable window titles or exclude sensitive apps (password managers, banks, chats) from the journal.</p></div>
       <div class="card reveal"><h3>Transparent</h3><p>MIT-licensed open source. You can read the code, build your own package and verify every claim on this page.</p></div>
     </div>
   </div>
@@ -1047,6 +1079,7 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--m
     { t: 'Hey! 👋 I record your day automatically — no manual tracking needed.', k: 'automatic' },
     { t: 'Click any screenshot to see it fullscreen!', k: 'shots' },
     { t: 'You can write rules with regex or match by window class.', k: 'rules' },
+    { t: 'Add private apps to the exclusion list — they never reach the timeline.', k: 'privacy' },
     { t: 'Your data stays local. No cloud, no account, no telemetry.', k: 'privacy' },
     { t: 'Press Ctrl+K in the app for quick actions.', k: 'hotkeys' },
     { t: 'Scheduled backups rotate automatically — daily, weekly or monthly.', k: 'backups' },
@@ -1185,30 +1218,102 @@ footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--m
   var lightboxTitle = document.getElementById('lightboxTitle');
   var lightboxDesc = document.getElementById('lightboxDesc');
   var lightboxClose = document.getElementById('lightboxClose');
-  function openShot(fig) {
+  var lightboxStage = document.getElementById('lightboxStage');
+  var lightboxPrev = document.getElementById('lightboxPrev');
+  var lightboxNext = document.getElementById('lightboxNext');
+  var lightboxCount = document.getElementById('lightboxCount');
+  var shots = Array.prototype.slice.call(document.querySelectorAll('#shotGrid .shot'));
+  var shotIndex = -1;
+  var lastFocus = null;
+
+  function paintShot() {
+    var fig = shots[shotIndex];
+    if (!fig) return;
     var img = fig.querySelector('img');
-    var title = fig.getAttribute('data-title') || '';
-    var desc = fig.getAttribute('data-desc') || '';
     lightboxImg.src = img.getAttribute('src');
     lightboxImg.alt = img.getAttribute('alt') || '';
-    lightboxTitle.textContent = title;
-    lightboxDesc.textContent = desc;
+    lightboxTitle.textContent = fig.getAttribute('data-title') || '';
+    lightboxDesc.textContent = fig.getAttribute('data-desc') || '';
+    lightboxCount.textContent = shots.length > 1 ? (shotIndex + 1) + ' / ' + shots.length : '';
+    lightboxPrev.hidden = shots.length < 2;
+    lightboxNext.hidden = shots.length < 2;
+    lightboxStage.classList.remove('is-actual');
+    lightboxStage.scrollTop = 0;
+    lightboxStage.scrollLeft = 0;
+  }
+  function openShot(fig, options) {
+    var index = shots.indexOf(fig);
+    if (index < 0) return;
+    shotIndex = index;
+    lastFocus = document.activeElement;
+    paintShot();
     lightbox.classList.add('is-open');
     document.body.style.overflow = 'hidden';
+    if (!options || options.updateHash !== false) {
+      try { history.replaceState(null, '', '#shot-' + (fig.dataset.shot || '')); } catch (err) {}
+    }
+    lightboxClose.focus({ preventScroll: true });
+  }
+  function stepShot(delta) {
+    if (shots.length < 2) return;
+    shotIndex = (shotIndex + delta + shots.length) % shots.length;
+    paintShot();
   }
   function closeLightbox() {
+    if (!lightbox.classList.contains('is-open')) return;
     lightbox.classList.remove('is-open');
     document.body.style.overflow = '';
+    if (lastFocus && lastFocus.isConnected && typeof lastFocus.focus === 'function') {
+      lastFocus.focus({ preventScroll: true });
+    }
+    lastFocus = null;
+    shotIndex = -1;
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (err) {}
   }
-  document.querySelectorAll('#shotGrid .shot').forEach(function (fig) {
+  shots.forEach(function (fig) {
     fig.addEventListener('click', function () { openShot(fig); });
+    fig.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openShot(fig);
+      }
+    });
+    fig.setAttribute('tabindex', '0');
+    fig.setAttribute('role', 'button');
   });
+  if (lightboxPrev) lightboxPrev.addEventListener('click', function (e) { e.stopPropagation(); stepShot(-1); });
+  if (lightboxNext) lightboxNext.addEventListener('click', function (e) { e.stopPropagation(); stepShot(1); });
+  if (lightboxStage) {
+    lightboxStage.addEventListener('click', function (e) {
+      if (e.target !== lightboxImg) return;
+      lightboxStage.classList.toggle('is-actual');
+    });
+  }
+  function openShotFromHash() {
+    var match = /^#shot-([\w-]+)$/.exec(window.location.hash || '');
+    if (!match) return;
+    var target = shots.filter(function (fig) { return fig.dataset.shot === match[1]; })[0];
+    if (target) openShot(target, { updateHash: false });
+  }
+  window.addEventListener('hashchange', openShotFromHash);
+  openShotFromHash();
   if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
   if (lightbox) lightbox.addEventListener('click', function (e) {
     if (e.target === lightbox) closeLightbox();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && lightbox && lightbox.classList.contains('is-open')) closeLightbox();
+    if (!lightbox || !lightbox.classList.contains('is-open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stepShot(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stepShot(1); }
+    else if (e.key === 'Tab') {
+      var focusables = [lightboxClose, lightboxPrev, lightboxNext].filter(function (el) { return el && !el.hidden; });
+      if (!focusables.length) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
 
   /* ================= Expandable feature cards ================= */
